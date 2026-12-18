@@ -105,11 +105,23 @@ hecho con la API de Git de GitHub (blobs → tree con `base_tree` → commit →
 
 Reglas que antes hacía el servidor y ahora hace el panel:
 
-- `id` con `nuevoId()`. `slug` con `slugificar(titulo)` + `slugLibre()` al crear; al editar **no cambia** salvo pedido explícito
-  (los enlaces ya compartidos no deben romperse). Dos obras no pueden compartir slug.
+- `id` con `nuevoId()` (lo elige el editor al abrir una obra nueva, así un guardado repetido no la duplica).
+- `slug` con `slugificar(titulo)` + `slugLibre()`. Mientras la obra **nunca se publicó** se recalcula con el título actual
+  (el título de trabajo de un borrador no debe terminar en una dirección pública); desde la primera publicación **no cambia**
+  salvo pedido explícito (los enlaces ya compartidos no deben romperse). Dos obras no pueden compartir slug.
 - `creada` al crear; `actualizada` en cada cambio; `publicada` se fija la primera vez que pasa a `publicada` y no cambia más.
 - Validación con `validarObra()` (mismos límites que antes). Portada: WEBP/JPG/PNG verificada con `tipoDeImagen()`, máx. 700 KB.
 - Si la rama cambió entre la lectura y la escritura (el commit no es descendiente directo), se relee y se reintenta una vez.
+- Si la obra cambió desde que esta pestaña la abrió (otra pestaña u otro aparato), `reemplazar` no pisa: lanza 409 con
+  `datos.cambioAjeno` y el editor pregunta; `datos.forzar: true` guarda igual.
+
+### Primera vez
+
+Sin `llave.json`, `api.entrar(usuario, clave)` no falla: devuelve `{ primeraVez: true, conectado: false }` y deja una sesión
+solo en memoria con una `dk` nueva. `api.conectar(token, clave)` (la contraseña tiene que coincidir con la elegida) valida el
+token y, en un commit ("Configurar el panel"), crea `llave.json` e incorpora al panel las obras que ya estén en
+`datos/historias.json` (maestros e índice cifrados, leyendo sus `cap-N.json`). Si la llave ya existe en el repositorio no se pisa nunca:
+el token es lo que autoriza a crear el acceso, y solo una vez.
 
 GitHub Pages tarda **alrededor de un minuto** en mostrar un commit nuevo. El panel lee siempre por la API (dato fresco);
 el sitio público lee los archivos ya publicados.
@@ -122,7 +134,8 @@ el sitio público lee los archivos ya publicados.
   sin límite de intentos en su propia compu, así que la contraseña tiene que ser **larga** (mínimo 12; recomendado 4 palabras o más).
 - El token de GitHub es de permisos finos: **solo este repositorio, solo "Contents: read and write"**. Lo peor que puede hacer
   quien lo robe es modificar este sitio (y queda en el historial de Git, se puede deshacer).
-- Sesión del panel: `dk` y token viven en memoria y en `sessionStorage` (se borran al cerrar la pestaña). Nunca en `localStorage`.
+- Sesión del panel: `dk` y token viven en memoria y en `sessionStorage` (se borran al cerrar la pestaña). Nunca en `localStorage`
+  (ahí solo va, por 15 minutos, una copia de `llave.json` recién guardada —cifrada, la misma del repositorio— para cubrir la demora de Pages).
 - Los borradores y el índice completo van cifrados. Lo publicado es público por definición. Si una obra publicada vuelve a
   borrador, sus archivos se borran del sitio pero siguen en el historial de Git.
 - El contenido se guarda como texto plano con marcas y se convierte a HTML solo con `renderizar()` de `formato.js`, que escapa todo.
@@ -137,13 +150,14 @@ el sitio público lee los archivos ya publicados.
 | Llamada | Devuelve |
 |---|---|
 | `api.sesion()` | `{ ok: true, usuario, conectado }` o lanza `ErrorApi` con `estado: 401` |
-| `api.entrar(usuario, clave)` | `{ ok: true, usuario, conectado }` · `ErrorApi` 401 si no abre la llave |
+| `api.configurado()` | `false` si todavía no existe la llave (primera vez) |
+| `api.entrar(usuario, clave)` | `{ ok: true, usuario, conectado }` (+ `primeraVez` o `tokenVencido`) · `ErrorApi` 401 si no abre la llave |
 | `api.salir()` | `null` |
-| `api.conectar(token)` | valida el token contra el repositorio, lo guarda dentro de `llave.json` (commit) → `{ ok: true }` |
-| `api.cambiarClave(claveActual, claveNueva)` | rehace `llave.json` (commit) → `{ ok: true }` |
+| `api.conectar(token, clave)` | valida el token contra el repositorio y lo guarda dentro de `llave.json` (commit); pide la contraseña para volver a cerrar la llave → `{ ok: true }` |
+| `api.cambiarClave(claveActual, claveNueva)` | genera una `dk` nueva y vuelve a cifrar `llave.json`, el índice y todos los maestros en un commit → `{ ok: true }`. El token no cambia: si la contraseña vieja se filtró hay que revocarlo en GitHub |
 | `api.listar()` | `{ historias: [resumen…] }` todas, por `actualizada` descendente |
 | `api.obtener(id)` | `{ historia: detalle con capitulos: [{ n, titulo, contenido, palabras, minutos }] }` |
-| `api.crear(datos)` / `api.reemplazar(id, datos)` | `{ historia: detalle }` |
+| `api.crear(datos)` / `api.reemplazar(id, datos)` | `{ historia: detalle }`. `crear` acepta `datos.id`; `reemplazar` acepta `datos.forzar` |
 | `api.cambiar(id, { estado?, destacada? })` | `{ historia: resumen }` |
 | `api.eliminar(id)` | `null` |
 | `api.subirPortada(id, blob)` | `{ portada: "datos/portadas/<id>-<v>.<ext>" }` |

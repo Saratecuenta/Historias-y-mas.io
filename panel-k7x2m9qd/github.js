@@ -12,7 +12,7 @@ import { aB64 } from '../js/cripto.js';
 export const API_GITHUB = 'https://api.github.com';
 
 export class ErrorGitHub extends Error {
-  // tipo: 'token' | 'permiso' | 'solo-lectura' | 'conflicto' | 'rama' | 'limite' | 'red' | 'otro'
+  // tipo: 'token' | 'permiso' | 'solo-lectura' | 'no-encontrado' | 'conflicto' | 'rama' | 'limite' | 'red' | 'otro'
   constructor(mensaje, estado, tipo) {
     super(mensaje);
     this.name = 'ErrorGitHub';
@@ -23,16 +23,35 @@ export class ErrorGitHub extends Error {
 
 const decodificador = new TextDecoder();
 
+// El "message" de GitHub solo se usa para clasificar, nunca se muestra.
+async function mensajeDeGitHub(respuesta) {
+  try {
+    return String((await respuesta.json())?.message || '');
+  } catch {
+    return '';
+  }
+}
+
 // Traduce una respuesta fallida a un mensaje para la autora (nunca el texto crudo de GitHub).
-function traducir(respuesta) {
+async function traducir(respuesta) {
   const s = respuesta.status;
   const restantes = respuesta.headers.get('x-ratelimit-remaining');
-  if (s === 429 || (s === 403 && (restantes === '0' || respuesta.headers.get('retry-after')))) {
-    return new ErrorGitHub('GitHub recibió demasiados pedidos seguidos. Esperá unos minutos y probá de nuevo.', s, 'limite');
-  }
+  const limite = () => new ErrorGitHub('GitHub recibió demasiados pedidos seguidos. Esperá unos minutos y probá de nuevo.', s, 'limite');
+  if (s === 429 || (s === 403 && (restantes === '0' || respuesta.headers.get('retry-after')))) return limite();
   if (s === 401) return new ErrorGitHub('El token de GitHub venció o fue revocado. Hay que conectar el panel de nuevo.', s, 'token');
-  if (s === 403 || s === 404) return new ErrorGitHub('El token de GitHub no tiene permiso sobre este repositorio.', s, 'permiso');
-  if (s === 409 || s === 422) return new ErrorGitHub('Hubo un conflicto al guardar en GitHub. Probá de nuevo.', s, 'conflicto');
+  if (s === 403) {
+    // Un 403 no siempre es culpa del token (el límite "secundario" puede llegar sin
+    // cabeceras): solo se pide conectar de nuevo si GitHub dice que falta permiso.
+    const mensaje = await mensajeDeGitHub(respuesta);
+    if (/rate limit/i.test(mensaje)) return limite();
+    if (/not accessible|permission|SAML|admin rights/i.test(mensaje)) {
+      return new ErrorGitHub('El token de GitHub no tiene permiso sobre este repositorio.', s, 'permiso');
+    }
+    return new ErrorGitHub('GitHub rechazó el pedido por ahora (error 403). Esperá un momento y probá de nuevo; si sigue pasando, conectá el panel otra vez.', s, 'otro');
+  }
+  // Con un repositorio público, un 404 no habla del token: falta el repositorio o la rama.
+  if (s === 404) return new ErrorGitHub('GitHub no encontró el repositorio o la rama. Revisá que siga existiendo con el mismo nombre.', s, 'no-encontrado');
+  if (s === 409 || s === 422) return new ErrorGitHub('GitHub rechazó el guardado (error ' + s + '). Recargá la página y probá de nuevo.', s, 'conflicto');
   if (s >= 500) return new ErrorGitHub('GitHub tuvo un problema. Probá de nuevo en un momento.', s, 'otro');
   return new ErrorGitHub('GitHub rechazó el pedido (error ' + s + ').', s, 'otro');
 }
@@ -68,7 +87,7 @@ export function crearClienteGitHub({ token, repositorio = CONFIG.repositorio, ba
       throw new ErrorGitHub('Sin conexión con GitHub. Revisá internet y probá de nuevo.', 0, 'red');
     }
     if (respuesta.status === 404 && permitir404) return null;
-    if (!respuesta.ok) throw traducir(respuesta);
+    if (!respuesta.ok) throw await traducir(respuesta);
     return respuesta;
   }
 
@@ -79,6 +98,8 @@ export function crearClienteGitHub({ token, repositorio = CONFIG.repositorio, ba
       throw new ErrorGitHub('GitHub respondió algo inesperado. Probá de nuevo.', respuesta.status, 'otro');
     }
   };
+
+  const puntaDeRama = async () => (await json(await pedir('GET', `/git/ref/heads/${rutaUrl(rama)}`)))?.object?.sha;
 
   return {
     repositorio: { dueno, nombre, rama },
@@ -105,8 +126,7 @@ export function crearClienteGitHub({ token, repositorio = CONFIG.repositorio, ba
 
     // Punto de partida de un commit: el commit de la punta y su árbol.
     async leerRama() {
-      const ref = await json(await pedir('GET', `/git/ref/heads/${rutaUrl(rama)}`));
-      const commit = ref?.object?.sha;
+      const commit = await puntaDeRama();
       const datos = await json(await pedir('GET', `/git/commits/${commit}`));
       return { commit, arbol: datos?.tree?.sha };
     },
@@ -147,6 +167,12 @@ export function crearClienteGitHub({ token, repositorio = CONFIG.repositorio, ba
       } catch (e) {
         // Sin "force", GitHub rechaza si la rama ya no apunta a base.commit.
         if (e.tipo === 'conflicto') throw new ErrorGitHub('La rama cambió mientras se guardaba.', e.estado, 'rama');
+        // Se cortó la red: GitHub pudo haber movido la rama igual. Si la punta es este
+        // commit, quedó guardado (avisar "no se guardó" haría que se repita, y una obra nueva se duplicaría).
+        if (e.tipo === 'red') {
+          const punta = await puntaDeRama().catch(() => null);
+          if (punta === commit.sha) return commit.sha;
+        }
         throw e;
       }
       return commit.sha;

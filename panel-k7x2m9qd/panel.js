@@ -332,7 +332,7 @@ async function alCambiarClave(e) {
   try {
     await api.cambiarClave(actual, nueva);
     cerrarCambioDeClave();
-    aviso('Contraseña cambiada. La próxima vez entrá con la nueva.', 'ok');
+    aviso('Contraseña cambiada. La próxima vez entrá con la nueva. Si la anterior se filtró, revocá también el token en GitHub.', 'ok');
   } catch (err) {
     if (err.estado === 401 || err.datos?.conectar) { cerrarCambioDeClave(); return; }
     mal(err.message, err.datos?.campo === 'actual' ? 'clave-actual' : err.datos?.campo === 'nueva' ? 'clave-nueva' : null);

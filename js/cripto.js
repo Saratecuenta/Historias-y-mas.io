@@ -6,7 +6,8 @@
 //                  van la clave de datos (dk) y el token de GitHub.
 //   datos/panel/ → borradores e índice, cifrados con la clave de datos.
 //
-// Cambiar la contraseña solo rehace llave.json: la clave de datos no cambia.
+// Al cambiar la contraseña, el panel genera una clave de datos nueva y vuelve a
+// cifrar todo con ella (la llave vieja queda en el historial público de Git).
 // Módulo puro (WebCrypto): corre igual en el navegador y en Node.
 
 const codificador = new TextEncoder();

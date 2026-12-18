@@ -6,6 +6,7 @@
 import { TEMAS, TIPOS, IDS_TEMAS, IDS_TIPOS, temaPorId, tipoPorId } from '../js/temas.js';
 import { renderizar, contarPalabras, minutosDeLectura } from '../js/formato.js';
 import { urlHistoria } from '../js/config.js';
+import { nuevoId, ES_ID } from '../js/publicar.js';
 import { api, esErrorDeSesion } from './api.js';
 import { achicarImagen } from './imagen.js';
 import {
@@ -303,7 +304,9 @@ export function alRenovarSesion() {
 
 function obraVacia() {
   return {
-    id: null, slug: '', estado: 'borrador', portada: null,
+    // El id se elige acá, antes del primer intento: si GitHub guardó pero la respuesta
+    // no llegó, el segundo "Guardar" cae sobre la misma obra y no crea otra.
+    id: null, idNuevo: nuevoId(), slug: '', estado: 'borrador', portada: null,
     titulo: '', tipo: 'relato', categoria: '', sinopsis: '', etiquetas: [], advertencia: '',
     color: null, destacada: false, capitulos: [{ titulo: '', contenido: '' }],
   };
@@ -988,8 +991,31 @@ function bloquearBotones(bloquear) {
   }
 }
 
+const CAMBIO_AJENO = 'cambio-ajeno';
+
 // Devuelve true si la obra quedó guardada en el repositorio.
 async function guardar(destino) {
+  const resultado = await guardarUnaVez(destino, false);
+  if (resultado !== CAMBIO_AJENO) return resultado;
+  // Otra pestaña u otro aparato guardó esta obra mientras estaba abierta acá: no se pisa sin preguntar.
+  const obraEnConflicto = obra;
+  const eleccion = await preguntar({
+    titulo: 'Esta obra cambió en otro lado',
+    mensaje: [
+      'Mientras la tenías abierta, se guardó otra versión desde otra pestaña o aparato. Si guardás la tuya, esa otra versión se pierde.',
+      'Si no estás segura, tocá "No guardar": tus cambios quedan en este navegador y podés abrir la obra en otra pestaña para comparar.',
+    ],
+    botones: [{ valor: null, texto: 'No guardar' }, { valor: 'pisar', texto: 'Guardar mi versión', tipo: 'peligro' }],
+  });
+  if (!obra || obra !== obraEnConflicto) return false;
+  if (eleccion !== 'pisar') {
+    mostrarEstado('No se guardó: la obra cambió en otro lado. Tus cambios siguen acá.', 'error');
+    return false;
+  }
+  return guardarUnaVez(destino, true);
+}
+
+async function guardarUnaVez(destino, forzar) {
   if (!obra || guardando) return false;
   if (destino !== 'publicada') destino = 'borrador';
   const pendiente = $('campo-etiqueta').value.trim();
@@ -999,7 +1025,8 @@ async function guardar(destino) {
   if (errores.length) { mostrarErrores(errores); return false; }
   limpiarTodosLosErrores();
 
-  if (destino === 'borrador' && obra.estado === 'publicada') {
+  // Con `forzar` la autora ya confirmó en el primer intento.
+  if (destino === 'borrador' && obra.estado === 'publicada' && !forzar) {
     const ok = await preguntar({
       titulo: '¿Pasar a borrador?',
       mensaje: ['Los lectores dejan de verla y su enlace va a mostrar "no encontrada" hasta que la vuelvas a publicar. Tus cambios se guardan igual.'],
@@ -1014,6 +1041,8 @@ async function guardar(destino) {
   const estadoAnterior = obra.estado;
   const eraNueva = !obra.id;
   const cuerpo = armarCuerpo(destino);
+  if (eraNueva) cuerpo.id = obra.idNuevo;
+  if (forzar) cuerpo.forzar = true;
   const enviado = serializar();
   const obraGuardada = obra;
 
@@ -1057,6 +1086,10 @@ async function guardar(destino) {
     return !errorPortada;
   } catch (e) {
     if (obra !== obraGuardada) return false;
+    if (e.datos?.cambioAjeno) {
+      guardarCopiaLocal();
+      return CAMBIO_AJENO;
+    }
     if (e.estado === 401) {
       mostrarEstado('Tu sesión venció. Entrá de nuevo y tocá Guardar otra vez: no se perdió nada.', 'error');
     } else if (esErrorDeSesion(e)) {
@@ -1099,7 +1132,9 @@ function guardarCopiaLocal() {
   const datos = serializar();
   if (datos === ultimaCopiaLocal) return;
   try {
-    localStorage.setItem(claveLocal(), JSON.stringify({ version: 1, guardadoEn: new Date().toISOString(), modoMulti, datos: JSON.parse(datos) }));
+    // Una obra nueva lleva su id elegido: si se recupera la copia, se sigue guardando sobre la misma.
+    const idNuevo = obra.id ? undefined : obra.idNuevo;
+    localStorage.setItem(claveLocal(), JSON.stringify({ version: 1, guardadoEn: new Date().toISOString(), modoMulti, idNuevo, datos: JSON.parse(datos) }));
     ultimaCopiaLocal = datos;
   } catch {
     // Sin espacio o modo privado: no frenamos a nadie, pero lo decimos una vez.
@@ -1122,7 +1157,7 @@ function ofrecerCopiaLocal() {
   if (!copia?.datos || !Array.isArray(copia.datos.capitulos)) return;
   const normalizada = normalizarCopia(copia.datos);
   if (JSON.stringify(normalizada) === instantanea) { borrarCopiaLocal(); return; }
-  copiaPendiente = { datos: normalizada, modoMulti: !!copia.modoMulti };
+  copiaPendiente = { datos: normalizada, modoMulti: !!copia.modoMulti, idNuevo: ES_ID.test(String(copia.idNuevo)) ? copia.idNuevo : null };
   const cuando = fechaYHora(copia.guardadoEn);
   $('editor-recuperar-texto').textContent = (obra.id
     ? 'Encontramos cambios de esta obra que no llegaron a guardarse'
@@ -1140,6 +1175,7 @@ function normalizarCopia(d) {
 function recuperarCopiaLocal() {
   if (!obra || !copiaPendiente) return;
   Object.assign(obra, copiaPendiente.datos);
+  if (!obra.id && copiaPendiente.idNuevo) obra.idNuevo = copiaPendiente.idNuevo;
   modoMulti = copiaPendiente.modoMulti || obra.capitulos.length > 1;
   capActual = 0;
   copiaPendiente = null;

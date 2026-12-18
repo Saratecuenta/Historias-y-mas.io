@@ -96,6 +96,7 @@ export function ajustarEntorno(cambios) {
   sesionActual = null;
   plantilla = null;
   indiceEnMemoria = null;
+  versionVista.clear();
 }
 
 /* ---------------------------------------------------------------
@@ -106,6 +107,10 @@ let sesionActual = null;  // { usuario, dk: Uint8Array, token: string|null }
 let claveElegida = null;  // primera vez: la contraseña elegida, solo en memoria, hasta crear la llave
 let plantilla = null;     // lector.html, se trae una vez por sesión
 let indiceEnMemoria = null; // { commit, obras } de la última lectura o escritura
+// id → "actualizada" de la versión que ESTA pestaña vio por última vez (al abrirla o
+// al guardarla). Si al reemplazar el repositorio tiene otra, la guardó otra pestaña
+// u otro aparato y no se pisa sin preguntar.
+const versionVista = new Map();
 
 function guardarSesion(s) {
   sesionActual = s;
@@ -176,9 +181,13 @@ function comoErrorApi(e, { avisar = true } = {}) {
     }
     if (e.tipo === 'red') return new ErrorApi(e.message, 0);
     if (e.tipo === 'limite') return new ErrorApi(e.message, 429);
-    if (e.tipo === 'conflicto' || e.tipo === 'rama') {
+    if (e.tipo === 'no-encontrado') return new ErrorApi(e.message, 404);
+    // 'rama' es la única que dice que otro guardó en el medio (viene del movimiento de la rama);
+    // un 409/422 de blobs o árboles es GitHub rechazando el pedido.
+    if (e.tipo === 'rama') {
       return new ErrorApi('Alguien más guardó cambios al mismo tiempo. Recargá la lista y probá de nuevo.', 409);
     }
+    if (e.tipo === 'conflicto') return new ErrorApi(e.message, 409);
     return new ErrorApi(e.message, e.estado >= 500 ? 503 : 400);
   }
   return new ErrorApi(e?.message || 'Algo falló. Probá de nuevo.', 500);
@@ -286,17 +295,33 @@ async function crearPanel(gh, dk, llave) {
    Lectura del repositorio
    --------------------------------------------------------------- */
 
+// Cambiar la contraseña rota la clave de datos: una sesión abierta antes (otra
+// pestaña u otro aparato) ya no abre nada. Tiene que volver a entrar, y así nunca
+// escribe con la clave vieja (toda escritura lee primero el índice).
+async function abrirSobre(dk, sobre) {
+  if (sobre?.v !== 1 || typeof sobre.iv !== 'string' || typeof sobre.datos !== 'string') {
+    throw new ErrorApi('Un archivo cifrado del panel está dañado.', 500);
+  }
+  try {
+    return await descifrar(dk, sobre);
+  } catch {
+    borrarSesion();
+    alVencerSesion();
+    throw new ErrorApi('La contraseña del panel se cambió desde otro lado. Entrá de nuevo con la nueva.', 401);
+  }
+}
+
 async function leerIndice(gh, dk, ref) {
   const texto = await gh.leer(RUTA_INDICE, { ref });
   if (texto === null) return [];
-  const indice = await descifrar(dk, leerJson(texto, 'del índice'));
+  const indice = await abrirSobre(dk, leerJson(texto, 'del índice'));
   return Array.isArray(indice?.obras) ? indice.obras : [];
 }
 
 async function leerMaestro(gh, dk, id, ref) {
   const texto = await gh.leer(rutaMaestro(id), { ref });
   if (texto === null) return null;
-  return descifrar(dk, leerJson(texto, 'de la obra'));
+  return abrirSobre(dk, leerJson(texto, 'de la obra'));
 }
 
 async function exigirMaestro(gh, dk, id, ref) {
@@ -395,6 +420,28 @@ function errorSlugRepetido() {
   return new ErrorApi('Ya hay otra obra con esa dirección. Elegí otra.', 409);
 }
 
+// Vuelca lo que mandó el editor (ya validado) sobre el maestro, nuevo o existente.
+function aplicarDatos(m, v, obras, ahora) {
+  const usados = slugsDeOtras(obras, m.id);
+  if (v.slug) {
+    if (v.slug !== m.slug && usados.has(v.slug)) throw errorSlugRepetido();
+    m.slug = v.slug;
+  } else if (!m.publicada) {
+    // Mientras nunca se publicó, la dirección sigue al título: así el título de
+    // trabajo de un borrador no queda en la dirección pública. Se fija al publicar
+    // por primera vez (desde ahí puede haber enlaces compartidos).
+    m.slug = slugLibre(slugificar(v.titulo), usados);
+  }
+  Object.assign(m, {
+    titulo: v.titulo, tipo: v.tipo, categoria: v.categoria, sinopsis: v.sinopsis, etiquetas: v.etiquetas,
+    advertencia: v.advertencia, color: v.color, estado: v.estado, destacada: v.destacada, capitulos: v.capitulos,
+    actualizada: ahora, publicada: m.publicada || (v.estado === 'publicada' ? ahora : null),
+  });
+  return m;
+}
+
+const MENSAJE_CAMBIO_AJENO = 'Esta obra se guardó desde otra pestaña o aparato después de que la abriste.';
+
 // Detalle para el editor: con el texto de cada capítulo.
 function detalleConTexto(m) {
   return {
@@ -408,12 +455,14 @@ function detalleConTexto(m) {
 
 // Guarda el maestro que devuelve `modificar(copiaDelMaestro|null, obras, extra)`.
 // En `extra` la portada pide { borrarPortadas, archivo: { ruta, bytes } }.
-async function guardarObra(id, modificar, { accion, resultado }) {
+// `puedeNoExistir`: obra nueva con id ya elegido (antes es null si todavía no está).
+async function guardarObra(id, modificar, { accion, resultado, puedeNoExistir = false }) {
   const s = exigirSesion();
   const gh = clienteDeSesion();
-  return conErrores(() => escribirCon(gh, async (base) => {
+  let guardado = null;
+  const salida = await conErrores(() => escribirCon(gh, async (base) => {
     const obras = await leerIndice(gh, s.dk, base.commit);
-    const antes = id ? await exigirMaestro(gh, s.dk, id, base.commit) : null;
+    const antes = puedeNoExistir ? await leerMaestro(gh, s.dk, id, base.commit) : await exigirMaestro(gh, s.dk, id, base.commit);
     const extra = {};
     const despues = await modificar(antes ? structuredClone(antes) : null, obras, extra);
     // Al publicar se exige lo mismo que al guardar desde el editor (capítulos con texto).
@@ -427,8 +476,11 @@ async function guardarObra(id, modificar, { accion, resultado }) {
       // La portada nueva se escribe después de borrar todas las anteriores de la obra.
       cambios.set(extra.archivo.ruta, extra.archivo.bytes);
     }
+    guardado = despues;
     return { cambios, obras: nuevas, mensaje: mensajeDe(accion, antes, despues), resultado: resultado(despues) };
   }));
+  versionVista.set(guardado.id, guardado.actualizada);
+  return salida;
 }
 
 /* ---------------------------------------------------------------
@@ -523,7 +575,7 @@ export const api = {
       if (e.tipo === 'solo-lectura') {
         throw new ErrorApi('Ese token puede leer pero no escribir. En "Repository permissions", Contents tiene que estar en "Read and write".', 400, { campo: 'token' });
       }
-      if (e.tipo === 'permiso') {
+      if (e.tipo === 'permiso' || e.tipo === 'no-encontrado') {
         throw new ErrorApi('Ese token no tiene acceso al repositorio ' + CONFIG.repositorio.nombre + '. Revisá el paso "Repository access".', 400, { campo: 'token' });
       }
       throw comoErrorApi(e, { avisar: false });
@@ -580,9 +632,32 @@ export const api = {
         if (e instanceof ErrorClave) throw new ErrorApi('La contraseña actual no es correcta.', 400, { campo: 'actual' });
         throw e;
       }
-      // La clave de datos no cambia: las obras cifradas siguen abriendo.
-      const llave = await crearLlave(s.usuario, claveNueva, { dk: secreto.dk, token: s.token });
-      await guardarLlave(gh, llave, 'Cambiar la contraseña del panel');
+      // La llave vieja queda en el historial público de Git y se abre con la contraseña
+      // vieja. Por eso la clave de datos se cambia y, en el mismo commit, el índice y
+      // todas las obras se vuelven a cifrar: lo que se guarde de acá en adelante no se
+      // abre con la contraseña vieja. (El token es el mismo: si la vieja se filtró, hay
+      // que revocarlo en GitHub y conectar otro; lo dice el diálogo.)
+      const dkNueva = azar(32);
+      const llave = await crearLlave(s.usuario, claveNueva, { dk: dkNueva, token: s.token });
+      const textoLlave = JSON.stringify(llave, null, 1) + '\n';
+      await escribirCon(gh, async (base) => {
+        const cambios = new Map([[RUTA_LLAVE, textoLlave]]);
+        const obras = await leerIndice(gh, secreto.dk, base.commit);
+        if (base.rutas.has(RUTA_INDICE)) cambios.set(RUTA_INDICE, JSON.stringify(await cifrar(dkNueva, { obras })) + '\n');
+        // Todos los maestros del árbol (no solo los del índice): ninguno queda con la clave vieja.
+        const rutas = [...base.rutas].filter((r) => /^datos\/panel\/obras\/h_[0-9a-f]{10}\.json$/.test(r));
+        for (let i = 0; i < rutas.length; i += 4) {
+          await Promise.all(rutas.slice(i, i + 4).map(async (ruta) => {
+            const texto = await gh.leer(ruta, { ref: base.commit });
+            if (texto === null) return;
+            const maestro = await abrirSobre(secreto.dk, leerJson(texto, 'de la obra'));
+            cambios.set(ruta, JSON.stringify(await cifrar(dkNueva, maestro)) + '\n');
+          }));
+        }
+        return { cambios, mensaje: 'Cambiar la contraseña del panel' };
+      });
+      recordarLlave(llave);
+      guardarSesion({ usuario: s.usuario, dk: dkNueva, token: s.token });
       return { ok: true };
     });
   },
@@ -603,44 +678,41 @@ export const api = {
   async obtener(id) {
     const s = exigirSesion();
     const gh = clienteDeSesion();
-    return conErrores(async () => ({ historia: detalleConTexto(await exigirMaestro(gh, s.dk, id)) }));
+    return conErrores(async () => {
+      const m = await exigirMaestro(gh, s.dk, id);
+      versionVista.set(id, m.actualizada);
+      return { historia: detalleConTexto(m) };
+    });
   },
 
+  // `datos.id` (opcional): el editor elige el id antes del primer intento. Si un
+  // intento anterior llegó a GitHub aunque la respuesta se perdió, se guarda sobre
+  // esa misma obra en lugar de crear otra.
   async crear(datos) {
     let v;
     try { v = validarObra(datos); } catch (e) { throw comoErrorApi(e); }
-    const id = nuevoId();
-    return guardarObra(null, (_antes, obras) => {
-      const usados = slugsDeOtras(obras, id);
-      if (v.slug && usados.has(v.slug)) throw errorSlugRepetido();
+    const id = ES_ID.test(String(datos?.id ?? '')) ? datos.id : nuevoId();
+    return guardarObra(id, (antes, obras) => {
       const ahora = entorno.ahora().toISOString();
-      return {
-        id, slug: v.slug || slugLibre(slugificar(v.titulo), usados),
-        titulo: v.titulo, tipo: v.tipo, categoria: v.categoria, sinopsis: v.sinopsis, etiquetas: v.etiquetas,
-        advertencia: v.advertencia, color: v.color, estado: v.estado, destacada: v.destacada,
-        portada: null, portadaV: 0, creada: ahora, actualizada: ahora,
-        publicada: v.estado === 'publicada' ? ahora : null,
-        capitulos: v.capitulos,
+      const m = antes || {
+        id, slug: '', titulo: '', tipo: '', categoria: '', sinopsis: '', etiquetas: [], advertencia: '', color: null,
+        estado: 'borrador', destacada: false, portada: null, portadaV: 0, creada: ahora, actualizada: ahora,
+        publicada: null, capitulos: [],
       };
-    }, { accion: 'guardar', resultado: (m) => ({ historia: detalleDe(m) }) });
+      return aplicarDatos(m, v, obras, ahora);
+    }, { accion: 'guardar', puedeNoExistir: true, resultado: (m) => ({ historia: detalleDe(m) }) });
   },
 
+  // `datos.forzar === true`: guardar aunque otra pestaña o aparato la haya cambiado (la autora lo eligió).
   async reemplazar(id, datos) {
     let v;
     try { v = validarObra(datos); } catch (e) { throw comoErrorApi(e); }
     return guardarObra(id, (m, obras) => {
-      // El slug no cambia solo (los enlaces compartidos no se rompen): solo si se pide.
-      if (v.slug && v.slug !== m.slug) {
-        if (slugsDeOtras(obras, id).has(v.slug)) throw errorSlugRepetido();
-        m.slug = v.slug;
+      if (versionVista.has(id) && versionVista.get(id) !== m.actualizada && datos.forzar !== true) {
+        throw new ErrorApi(MENSAJE_CAMBIO_AJENO, 409, { cambioAjeno: true });
       }
-      const ahora = entorno.ahora().toISOString();
-      Object.assign(m, {
-        titulo: v.titulo, tipo: v.tipo, categoria: v.categoria, sinopsis: v.sinopsis, etiquetas: v.etiquetas,
-        advertencia: v.advertencia, color: v.color, estado: v.estado, destacada: v.destacada, capitulos: v.capitulos,
-        actualizada: ahora, publicada: m.publicada || (v.estado === 'publicada' ? ahora : null),
-      });
-      return m;
+      // El slug de una obra ya publicada no cambia solo (los enlaces compartidos no se rompen).
+      return aplicarDatos(m, v, obras, entorno.ahora().toISOString());
     }, { accion: 'guardar', resultado: (m) => ({ historia: detalleDe(m) }) });
   },
 
@@ -665,7 +737,7 @@ export const api = {
   async eliminar(id) {
     const s = exigirSesion();
     const gh = clienteDeSesion();
-    return conErrores(() => escribirCon(gh, async (base) => {
+    const salida = await conErrores(() => escribirCon(gh, async (base) => {
       const obras = await leerIndice(gh, s.dk, base.commit);
       const m = await exigirMaestro(gh, s.dk, id, base.commit);
       const { cambios, obras: nuevas } = await cambiosDeObra({
@@ -673,6 +745,8 @@ export const api = {
       });
       return { cambios, obras: nuevas, mensaje: mensajeDe('eliminar', m, null), resultado: null };
     }));
+    versionVista.delete(id);
+    return salida;
   },
 
   async subirPortada(id, blob) {

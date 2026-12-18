@@ -1,67 +1,69 @@
 # SaraTeCuenta — guía rápida
 
-Tu sitio de historias, novelas y relatos. Todo se maneja con tres archivos que se abren con **doble clic**.
-La primera vez necesitás tener instalado **Node.js** (bajalo de https://nodejs.org, versión "LTS", siguiente-siguiente-instalar).
+Tu sitio de historias, novelas y relatos.
 
-## 1. Probarlo en tu compu
+- **Sitio (lo que ven los lectores):** https://saratecuenta.github.io/Historias-y-mas.io/
+- **Panel (donde cargás las historias):** https://saratecuenta.github.io/Historias-y-mas.io/panel-k7x2m9qd/
 
-1. Doble clic en **INICIAR-LOCAL.bat**.
-2. La primera vez tarda un par de minutos (instala lo necesario y crea tus claves).
-3. Se abre solo el navegador en `http://localhost:8788`. Lo que ves ahí es solo tuyo: nadie más lo ve.
-4. Para apagarlo, cerrá la ventana negra.
+El sitio está publicado en GitHub Pages. No hay que instalar nada: todo se hace desde el panel, también desde el celular.
 
-¿Querés ver el sitio con historias de muestra? Con el sitio prendido, abrí otra ventana de comandos en esta carpeta y escribí
-`node scripts/ejemplos.mjs`. Para sacarlas después: `node scripts/ejemplos.mjs --borrar`.
+## 1. Entrar al panel por primera vez
 
-## 2. Entrar al panel (donde cargás las historias)
+1. Abrí la dirección del panel.
+2. **Elegí un usuario y una contraseña** de 12 caracteres o más (una frase larga es lo mejor) y tocá **Crear mi acceso**.
+   Anotala en un lugar seguro: **no se puede recuperar**.
+3. En la pantalla siguiente, seguí los pasos para crear el **token de GitHub** (es el permiso que le deja al panel guardar
+   tus obras). Se crea entrando a github.com con la cuenta **Saratecuenta**:
+   - Foto de perfil → **Settings** → **Developer settings** → **Personal access tokens** → **Fine-grained tokens** → **Generate new token**.
+   - **Token name:** `Panel SaraTeCuenta`. **Expiration:** la que prefieras.
+   - **Repository access:** *Only select repositories* → `Historias-y-mas.io`.
+   - **Permissions → Repository permissions → Contents:** *Read and write*.
+   - **Generate token** y copiá el texto que empieza con `github_pat_` (GitHub lo muestra una sola vez).
+4. Pegá el token, repetí tu contraseña y tocá **Conectar**.
 
-El panel **no tiene ningún botón en el sitio**: se entra con una dirección secreta.
+Las veces siguientes se entra solo con usuario y contraseña.
 
-- Abrí el archivo **MIS-CLAVES.txt** (está en esta carpeta).
-- Ahí están tu **usuario**, tu **contraseña** y la **dirección secreta del panel** (termina en `/puerta/...`).
-- Copiá esa dirección en el navegador, poné usuario y contraseña, y listo.
+**El token no se comparte:** no lo mandes por WhatsApp ni por mail. Va únicamente en esa pantalla del panel, que lo guarda cifrado.
 
-Si te equivocás 5 veces seguidas, el panel te hace esperar 15 minutos (así nadie puede adivinar la clave probando).
+## 2. Cargar y publicar historias
 
-**MIS-CLAVES.txt es solo para vos:** no lo mandes por WhatsApp ni por mail, no lo subas a Drive ni lo compartas.
+- **Nueva obra:** elegís tipo, temática (define los colores), título, texto y, si querés, una portada.
+- **Guardar borrador:** queda solo para vos (se guarda cifrado; nadie más lo puede leer).
+- **Publicar:** la obra aparece en el sitio **en más o menos un minuto**. El panel te da el enlace para poner en Instagram.
+- La dirección de una obra se fija la primera vez que la publicás y no cambia aunque después le cambies el título,
+  así los enlaces que ya compartiste siguen funcionando.
+- Las **obras de ejemplo** (tienen la etiqueta `ejemplo`) aparecen en "Mis obras": podés editarlas o eliminarlas.
+
+Si abrís la misma obra en dos lugares a la vez (compu y celular), el panel te avisa antes de pisar lo que guardaste del otro lado.
 
 ## 3. Cambiar la contraseña
 
-1. Doble clic en **CAMBIAR-CLAVE.bat**.
-2. Escribí el usuario (o Enter para dejar el mismo) y la contraseña nueva dos veces (mínimo 10 caracteres; mientras escribís se ven asteriscos).
-3. Queda anotada en MIS-CLAVES.txt.
-4. **Importante:** para que cambie también en el sitio publicado, después hacé doble clic en **PUBLICAR.bat**.
+En el panel, botón **Contraseña**: escribís la actual y la nueva dos veces.
 
-## 3 bis. Mostrárselo a alguien sin publicarlo
+Si la cambiás porque creés que alguien la conoce, además **revocá el token** en GitHub (Settings → Developer settings →
+Personal access tokens → borrar "Panel SaraTeCuenta") y conectá uno nuevo: el panel lo pide solo.
 
-1. Doble clic en **COMPARTIR.bat**. Prende el sitio en tu compu y abre un túnel de Cloudflare (no hace falta cuenta).
-2. En unos segundos aparece una dirección `https://....trycloudflare.com`. Esa se la pasás a quien lo tenga que ver;
-   también queda anotada en `ENLACE-PARA-COMPARTIR.txt`, junto con la dirección del panel.
-3. Funciona **mientras la ventana negra siga abierta y la compu prendida**. Al cerrarla, la dirección deja de andar.
-4. Cada vez que lo volvés a compartir la dirección es **otra**: no la pongas en Instagram, es solo para mostrar.
+## 4. Cuando vence el token
 
-Lo que se ve por ese enlace es lo que está cargado en tu compu (incluidas las historias de muestra).
-
-## 4. Publicarlo en internet
-
-El sitio se publica gratis en Cloudflare.
-
-1. La primera vez: creá una cuenta gratis en https://dash.cloudflare.com. Después abrí una ventana de comandos en esta carpeta,
-   escribí `npx wrangler login` y aceptá en el navegador que se abre.
-2. Doble clic en **PUBLICAR.bat**. Hace todo solo: prepara la base de datos, sube tus claves en secreto y publica.
-3. Al final te muestra la dirección de tu sitio (algo como `https://saratecuenta.pages.dev`). Esa es la que ponés en tu Instagram.
-4. La dirección de tu panel publicado queda anotada en MIS-CLAVES.txt.
-
-Las historias que cargues en tu compu **no** pasan solas al sitio publicado: son dos lugares separados.
-Lo normal es cargar las historias directamente en el panel del sitio publicado.
-
-Cada vez que cambies la contraseña o haya una versión nueva del sitio, volvé a hacer doble clic en PUBLICAR.bat.
+El panel muestra otra vez la pantalla **Conectar con GitHub**. Se repiten los pasos del punto 1.3 y listo: tus obras no se pierden.
 
 ## 5. Hacer un respaldo
 
-- **Desde el panel:** usá la opción de respaldo; se descarga un archivo `saratecuenta-respaldo-FECHA.json` con todas tus
-  obras y capítulos (sin las imágenes de portada). Guardalo en tu compu o en un pendrive. Conviene hacerlo una vez por mes.
-- **Copia completa (con portadas):** en una ventana de comandos en esta carpeta, escribí
-  `npx wrangler d1 export saratecuenta --remote --output respaldo-completo.sql`
+En el panel, la opción de **respaldo** descarga un archivo `saratecuenta-respaldo-FECHA.json` con todas tus obras y capítulos
+(sin las imágenes de portada). Guardalo en tu compu o en un pendrive; conviene hacerlo una vez por mes.
+Además, todo queda en el historial del repositorio de GitHub.
 
-Guardá también una copia de esta carpeta entera (sin la carpeta `node_modules`, que se vuelve a instalar sola).
+## 6. Qué tener en cuenta
+
+- **Las reacciones** (❤️ 😱 😢 😂 🔥) quedan guardadas en el teléfono de cada lector: el sitio no tiene contador de reacciones ni de visitas.
+- **La dirección del panel no es secreta** (el sitio es público). Lo que lo protege es tu contraseña: que sea larga.
+- **Si olvidás la contraseña,** los borradores no se pueden recuperar. Las obras publicadas siguen en el sitio.
+- **Tu Instagram:** para que aparezca el botón "Seguime", hay que poner la dirección del perfil en `js/config.js`.
+
+## 7. Probarlo en la compu (opcional, para quien mantiene el sitio)
+
+Con Node.js instalado, doble clic en **INICIAR-LOCAL.bat**: abre el sitio en `http://localhost:8788/Historias-y-mas.io/`,
+igual que en GitHub Pages. Los cambios de código se publican subiéndolos a la rama `main` del repositorio.
+`node scripts/ejemplos.mjs` vuelve a generar las obras de ejemplo que falten.
+
+Cómo está armado por dentro: [`ARQUITECTURA.md`](ARQUITECTURA.md).
