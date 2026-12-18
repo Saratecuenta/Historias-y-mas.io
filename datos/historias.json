@@ -1,0 +1,151 @@
+{
+ "historias": [
+  {
+   "id": "h_6501f34d54",
+   "slug": "lo-que-respira-en-el-pasillo",
+   "titulo": "Lo que respira en el pasillo",
+   "tipo": "relato",
+   "categoria": "terror",
+   "sinopsis": "Una casa nueva, un placard que nunca se pudo abrir y una hermana menor que duerme con la puerta abierta para escucharlo venir.",
+   "etiquetas": [
+    "casa",
+    "hermanos",
+    "placard",
+    "ejemplo"
+   ],
+   "advertencia": "Escenas de miedo intenso.",
+   "color": null,
+   "estado": "publicada",
+   "destacada": true,
+   "portada": null,
+   "numCapitulos": 1,
+   "palabras": 271,
+   "minutos": 1,
+   "creada": "2026-12-18T02:50:34.989Z",
+   "actualizada": "2026-12-18T02:50:34.989Z",
+   "publicada": "2026-12-18T02:50:34.989Z"
+  },
+  {
+   "id": "h_44491f3b93",
+   "slug": "cartas-al-cuarto-b",
+   "titulo": "Cartas al cuarto B",
+   "tipo": "cuento",
+   "categoria": "romance",
+   "sinopsis": "Julia y el vecino del cuarto B nunca se cruzan: se hablan con papelitos pegados en el ascensor. Hasta que uno de los dos tiene que mudarse.",
+   "etiquetas": [
+    "vecinos",
+    "cartas",
+    "plantas",
+    "ejemplo"
+   ],
+   "advertencia": "",
+   "color": "#ff8fab",
+   "estado": "publicada",
+   "destacada": false,
+   "portada": null,
+   "numCapitulos": 1,
+   "palabras": 283,
+   "minutos": 1,
+   "creada": "2026-12-17T02:50:34.989Z",
+   "actualizada": "2026-12-17T02:50:34.989Z",
+   "publicada": "2026-12-17T02:50:34.989Z"
+  },
+  {
+   "id": "h_7baf10794a",
+   "slug": "la-cartografa-de-nieblas",
+   "titulo": "La cartógrafa de nieblas",
+   "tipo": "novela",
+   "categoria": "fantasia",
+   "sinopsis": "En Vadohondo la niebla se come los caminos. Ilen dibuja mapas que se mueven solos, hasta que una mañana el suyo amanece en blanco, salvo por una línea dorada.",
+   "etiquetas": [
+    "mapas",
+    "magia",
+    "abuela",
+    "ejemplo"
+   ],
+   "advertencia": "",
+   "color": null,
+   "estado": "publicada",
+   "destacada": false,
+   "portada": null,
+   "numCapitulos": 3,
+   "palabras": 304,
+   "minutos": 1,
+   "creada": "2026-12-16T02:50:34.989Z",
+   "actualizada": "2026-12-16T02:50:34.989Z",
+   "publicada": "2026-12-16T02:50:34.989Z"
+  },
+  {
+   "id": "h_7a02913ee7",
+   "slug": "la-llave-numero-trece",
+   "titulo": "La llave número trece",
+   "tipo": "historia",
+   "categoria": "suspenso",
+   "sinopsis": "En la cerrajería de Benítez hay trece ganchos. Uno está vacío desde 1998, y nadie tiene permiso para tocarlo.",
+   "etiquetas": [
+    "cerrajería",
+    "misterio",
+    "ejemplo"
+   ],
+   "advertencia": "",
+   "color": null,
+   "estado": "publicada",
+   "destacada": false,
+   "portada": null,
+   "numCapitulos": 1,
+   "palabras": 234,
+   "minutos": 1,
+   "creada": "2026-12-14T02:50:34.989Z",
+   "actualizada": "2026-12-14T02:50:34.989Z",
+   "publicada": "2026-12-14T02:50:34.989Z"
+  },
+  {
+   "id": "h_50b44e213e",
+   "slug": "mi-gato-pide-aumento",
+   "titulo": "Mi gato pide aumento",
+   "tipo": "cuento",
+   "categoria": "humor",
+   "sinopsis": "Michi se sienta frente a la computadora y pide una reunión. Crónica de una negociación salarial con un felino que no acepta un no.",
+   "etiquetas": [
+    "gatos",
+    "negociación",
+    "ejemplo"
+   ],
+   "advertencia": "",
+   "color": null,
+   "estado": "publicada",
+   "destacada": false,
+   "portada": null,
+   "numCapitulos": 1,
+   "palabras": 217,
+   "minutos": 1,
+   "creada": "2026-12-13T02:50:34.989Z",
+   "actualizada": "2026-12-13T02:50:34.989Z",
+   "publicada": "2026-12-13T02:50:34.989Z"
+  },
+  {
+   "id": "h_9cec7e7b33",
+   "slug": "inventario-de-un-domingo",
+   "titulo": "Inventario de un domingo",
+   "tipo": "poema",
+   "categoria": "poesia",
+   "sinopsis": "Una taza que se enfría, un tango que no pidió nadie y la luz torcida de la persiana: todo lo que sostiene la semana sin que nadie lo cuente.",
+   "etiquetas": [
+    "domingo",
+    "cotidiano",
+    "ejemplo"
+   ],
+   "advertencia": "",
+   "color": null,
+   "estado": "publicada",
+   "destacada": false,
+   "portada": null,
+   "numCapitulos": 1,
+   "palabras": 156,
+   "minutos": 1,
+   "creada": "2026-12-12T02:50:34.989Z",
+   "actualizada": "2026-12-12T02:50:34.989Z",
+   "publicada": "2026-12-12T02:50:34.989Z"
+  }
+ ]
+}

@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="es" data-tema="humor">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <title>Mi gato pide aumento · SaraTeCuenta</title>
+  <meta name="description" content="Michi se sienta frente a la computadora y pide una reunión. Crónica de una negociación salarial con un felino que no acepta un no.">
+  <meta name="theme-color" content="#fff6dc">
+  <meta property="og:site_name" content="SaraTeCuenta">
+  <meta property="og:title" content="Mi gato pide aumento">
+  <meta property="og:description" content="Michi se sienta frente a la computadora y pide una reunión. Crónica de una negociación salarial con un felino que no acepta un no.">
+  <meta property="og:image" content="https://saratecuenta.github.io/Historias-y-mas.io/img/og.png">
+  <meta property="og:url" content="https://saratecuenta.github.io/Historias-y-mas.io/historia/mi-gato-pide-aumento/">
+  <meta property="og:type" content="article">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://saratecuenta.github.io/Historias-y-mas.io/img/og.png">
+  <link rel="canonical" href="https://saratecuenta.github.io/Historias-y-mas.io/historia/mi-gato-pide-aumento/">
+  <link rel="icon" href="../../img/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../img/icono-180.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&amp;family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&amp;family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700&amp;family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400;1,9..144,600&amp;family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&amp;family=Playfair+Display:ital,wght@0,500;0,700;1,500&amp;family=Space+Grotesk:wght@400;600&amp;display=swap">
+  <link rel="stylesheet" href="../../css/temas.css">
+  <link rel="stylesheet" href="../../css/base.css">
+  <link rel="stylesheet" href="../../css/lector.css">
+  <script type="module" src="../../js/lector.js"></script>
+</head>
+<body>
+  <a class="saltar" href="#lectura">Ir al texto</a>
+  <div class="barra-avance" aria-hidden="true"><span id="barra-avance"></span></div>
+  <canvas id="ambiente" class="ambiente" aria-hidden="true"></canvas>
+
+  <header class="lector-cabecera">
+    <a href="../../" class="logo" aria-label="SaraTeCuenta, volver a la biblioteca"><span class="logo-sara">Sara</span><span class="logo-cuenta"><b>Te</b>Cuenta</span></a>
+  </header>
+
+  <main id="principal">
+    <section id="portada-obra" class="portada-obra" aria-labelledby="titulo-obra">
+      <div id="portada-fondo" class="portada-fondo" aria-hidden="true"></div>
+      <div class="portada-contenido">
+        <figure id="portada-figura" class="portada-figura" hidden></figure>
+        <div class="portada-texto">
+          <p class="portada-etiquetas">
+            <span id="obra-tema" class="obra-tema"></span>
+            <span id="obra-tipo"></span>
+            <span id="obra-minutos"></span>
+          </p>
+          <h1 id="titulo-obra" class="titulo-obra">SaraTeCuenta</h1>
+          <p id="obra-sinopsis" class="obra-sinopsis" hidden></p>
+          <p id="obra-aviso" class="obra-aviso" hidden></p>
+          <div class="portada-acciones">
+            <button id="boton-empezar" class="boton boton-primario" type="button">Empezar a leer</button>
+            <button id="boton-seguir" class="boton" type="button" hidden>Seguir donde quedaste</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <article id="lectura" class="lectura" tabindex="-1" aria-labelledby="titulo-obra">
+      <header id="capitulo-cabecera" class="capitulo-cabecera" hidden>
+        <p id="capitulo-numero" class="capitulo-numero"></p>
+        <h2 id="capitulo-titulo" class="capitulo-titulo"></h2>
+      </header>
+      <div id="texto" class="texto" aria-live="off"></div>
+      <div id="texto-estado" class="texto-estado" role="status" hidden></div>
+
+      <nav id="nav-capitulos" class="nav-capitulos" aria-label="Cambiar de capítulo" hidden>
+        <button id="cap-anterior" class="boton" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+          <span>Anterior</span>
+        </button>
+        <button id="cap-siguiente" class="boton boton-primario" type="button">
+          <span>Siguiente capítulo</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </nav>
+    </article>
+
+    <section id="final" class="final" aria-label="Final de la lectura" hidden>
+      <p id="fin-marca" class="fin-marca">Fin</p>
+
+      <section class="bloque-final" aria-labelledby="titulo-reacciones">
+        <h2 id="titulo-reacciones" class="titulo-final">¿Qué te dejó esta historia?</h2>
+        <div id="reacciones" class="reacciones" role="group" aria-labelledby="titulo-reacciones"></div>
+        <p id="reacciones-pie" class="reacciones-pie" aria-live="polite"></p>
+      </section>
+
+      <section class="bloque-final" aria-labelledby="titulo-compartir">
+        <h2 id="titulo-compartir" class="titulo-final">Contásela a alguien</h2>
+        <div class="compartir">
+          <button id="compartir-nativo" class="boton boton-primario" type="button" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
+            <span>Compartir</span>
+          </button>
+          <a id="compartir-whatsapp" class="boton" href="https://wa.me/" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.6a8.6 8.6 0 0 1-12.7 7.6L3 20.5l1.4-4.6a8.6 8.6 0 1 1 16.1-4.3z"/></svg>
+            <span>WhatsApp</span>
+          </a>
+          <button id="copiar-enlace" class="boton" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7.1 0l3-3a5 5 0 0 0-7.1-7.1l-1.2 1.2"/><path d="M14 10a5 5 0 0 0-7.1 0l-3 3a5 5 0 0 0 7.1 7.1l1.2-1.2"/></svg>
+            <span>Copiar enlace</span>
+          </button>
+        </div>
+      </section>
+
+      <section id="seguir-con" class="bloque-final seguir-con" aria-labelledby="titulo-seguir-con" hidden>
+        <h2 id="titulo-seguir-con" class="titulo-final">Seguí con…</h2>
+        <div id="lista-seguir-con" class="lista-seguir-con"></div>
+      </section>
+
+      <p class="volver-biblioteca"><a href="../../" class="boton">Volver a la biblioteca</a></p>
+    </section>
+  </main>
+
+  <nav id="herramientas" class="herramientas" aria-label="Herramientas de lectura">
+    <a href="../../" class="boton-icono" aria-label="Volver a la biblioteca">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H14a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"/></svg>
+    </a>
+    <button id="abrir-indice" class="boton-icono" type="button" aria-label="Índice de capítulos" aria-haspopup="dialog" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg>
+    </button>
+    <button id="abrir-ajustes" class="boton-icono" type="button" aria-label="Ajustes de lectura" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19l5-14 5 14M4.8 14h6.4"/><path d="M15.5 12.5a3 3 0 1 1 0 4.6M21 10v9"/></svg>
+    </button>
+    <button id="boton-compartir" class="boton-icono" type="button" aria-label="Compartir esta historia">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg>
+    </button>
+  </nav>
+
+  <dialog id="panel-indice" class="panel panel-lateral" aria-labelledby="titulo-indice">
+    <div class="panel-cabecera">
+      <h2 id="titulo-indice" class="panel-titulo">Capítulos</h2>
+      <button class="boton-icono cerrar-panel" type="button" aria-label="Cerrar índice">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <ol id="lista-indice" class="lista-indice"></ol>
+  </dialog>
+
+  <dialog id="panel-ajustes" class="panel panel-inferior" aria-labelledby="titulo-ajustes">
+    <div class="panel-cabecera">
+      <h2 id="titulo-ajustes" class="panel-titulo">Ajustes de lectura</h2>
+      <button class="boton-icono cerrar-panel" type="button" aria-label="Cerrar ajustes">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="ajuste">
+      <p class="ajuste-nombre" id="nombre-tamano">Tamaño de letra</p>
+      <div class="ajuste-control" role="group" aria-labelledby="nombre-tamano">
+        <button id="letra-menos" class="boton-ajuste" type="button" aria-label="Achicar la letra"><span class="letra-chica">A</span>−</button>
+        <output id="letra-valor" class="ajuste-valor" aria-live="polite">100%</output>
+        <button id="letra-mas" class="boton-ajuste" type="button" aria-label="Agrandar la letra"><span class="letra-grande">A</span>+</button>
+      </div>
+    </div>
+    <div class="ajuste">
+      <p class="ajuste-nombre" id="nombre-fuente">Letra</p>
+      <div id="opciones-fuente" class="ajuste-control opciones" role="group" aria-labelledby="nombre-fuente">
+        <button class="boton-opcion fuente-serif" type="button" data-valor="serif" aria-pressed="true">Con serifa</button>
+        <button class="boton-opcion fuente-sans" type="button" data-valor="sans" aria-pressed="false">Sin serifa</button>
+      </div>
+    </div>
+    <div class="ajuste">
+      <p class="ajuste-nombre" id="nombre-interlineado">Interlineado</p>
+      <div id="opciones-interlineado" class="ajuste-control opciones" role="group" aria-labelledby="nombre-interlineado">
+        <button class="boton-opcion" type="button" data-valor="compacto" aria-pressed="false">Junto</button>
+        <button class="boton-opcion" type="button" data-valor="normal" aria-pressed="true">Normal</button>
+        <button class="boton-opcion" type="button" data-valor="amplio" aria-pressed="false">Aireado</button>
+      </div>
+    </div>
+    <div class="ajuste ajuste-fila">
+      <p class="ajuste-nombre" id="nombre-ambiente">Efectos de ambiente</p>
+      <button id="alternar-ambiente" class="interruptor" type="button" role="switch" aria-checked="true" aria-labelledby="nombre-ambiente"><span></span></button>
+    </div>
+  </dialog>
+
+  <dialog id="pantalla-aviso" class="aviso-previo" aria-labelledby="titulo-aviso" aria-describedby="texto-aviso">
+    <p class="aviso-icono" aria-hidden="true">⚠&#xFE0E;</p>
+    <h2 id="titulo-aviso" class="aviso-titulo">Antes de leer</h2>
+    <p class="aviso-explicacion">Esta historia tiene contenido que puede no ser para todo el mundo:</p>
+    <p id="texto-aviso" class="aviso-texto"></p>
+    <div class="aviso-acciones">
+      <button id="aceptar-aviso" class="boton boton-primario" type="button">Entiendo, quiero leer</button>
+      <a href="../../" class="boton">Mejor elijo otra</a>
+    </div>
+  </dialog>
+
+  <div id="mensaje" class="mensaje-flotante" role="status" aria-live="polite"></div>
+
+  <script id="datos-historia" type="application/json">{"historia":{"id":"h_50b44e213e","slug":"mi-gato-pide-aumento","titulo":"Mi gato pide aumento","tipo":"cuento","categoria":"humor","sinopsis":"Michi se sienta frente a la computadora y pide una reunión. Crónica de una negociación salarial con un felino que no acepta un no.","etiquetas":["gatos","negociación","ejemplo"],"advertencia":"","color":null,"estado":"publicada","destacada":false,"portada":null,"numCapitulos":1,"palabras":217,"minutos":1,"creada":"2026-12-13T02:50:34.989Z","actualizada":"2026-12-13T02:50:34.989Z","publicada":"2026-12-13T02:50:34.989Z","capitulos":[{"n":1,"titulo":"","palabras":217,"minutos":1}]}}</script>
+</body>
+</html>

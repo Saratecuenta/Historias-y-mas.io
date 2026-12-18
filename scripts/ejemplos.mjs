@@ -1,18 +1,22 @@
-// Carga obras de ejemplo por la API (para ver el sitio con contenido).
+// Genera obras de ejemplo como archivos del sitio (para verlo con contenido).
 //
-//   node scripts/ejemplos.mjs                 carga las que falten
-//   node scripts/ejemplos.mjs --borrar        borra todas las que tengan la etiqueta "ejemplo"
-//   --url https://otro-sitio                  por defecto http://localhost:8788
+//   node scripts/ejemplos.mjs
 //
-// Credenciales: variables STC_USUARIO y STC_CLAVE, o si no, las de MIS-CLAVES.txt.
-// Es idempotente: si ya existe una obra con el mismo slug, no la vuelve a crear.
+// Escribe datos/historias.json, datos/obras/<slug>/cap-N.json y historia/<slug>/index.html
+// con las mismas funciones que usa el panel (js/publicar.js). Después hay que subir los
+// cambios a GitHub. Es idempotente: una obra que ya está en la biblioteca no se toca.
+//
+// Las obras de ejemplo llevan la etiqueta "ejemplo". La primera vez que se entra al
+// panel, este las incorpora a "Mis obras", y desde ahí se editan o se eliminan.
+// Los borradores de ejemplo no se generan: un borrador solo existe cifrado, dentro del panel.
 
-import { leerMisClaves } from './comun.mjs';
+import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { CONFIG } from '../js/config.js';
+import { archivosDeObra, indicePublico, nuevoId, resumenDe, validarObra } from '../js/publicar.js';
 
-const args = process.argv.slice(2);
-const iUrl = args.indexOf('--url');
-const BASE = (iUrl >= 0 ? args[iUrl + 1] : 'http://localhost:8788').replace(/\/+$/, '');
-const BORRAR = args.includes('--borrar');
+const RAIZ = fileURLToPath(new URL('../', import.meta.url));
 const ETIQUETA = 'ejemplo';
 
 const OBRAS = [
@@ -314,73 +318,44 @@ sostiene un cuadro enorme.`,
   },
 ];
 
-function credenciales() {
-  if (process.env.STC_USUARIO && process.env.STC_CLAVE) {
-    return { usuario: process.env.STC_USUARIO, clave: process.env.STC_CLAVE };
-  }
-  const { usuario, clave } = leerMisClaves();
-  if (!usuario || !clave) {
-    console.error('No encontré usuario y contraseña. Corré primero CAMBIAR-CLAVE.bat o definí STC_USUARIO y STC_CLAVE.');
-    process.exit(1);
-  }
-  return { usuario, clave };
+function leerIndice() {
+  const ruta = join(RAIZ, 'datos', 'historias.json');
+  if (!existsSync(ruta)) return [];
+  const datos = JSON.parse(readFileSync(ruta, 'utf8'));
+  return Array.isArray(datos.historias) ? datos.historias : [];
 }
 
-let cookie = '';
-async function api(metodo, ruta, cuerpo) {
-  const cabeceras = { Origin: new URL(BASE).origin };
-  if (cookie) cabeceras.Cookie = cookie;
-  if (cuerpo !== undefined) cabeceras['Content-Type'] = 'application/json';
-  let r;
-  try {
-    r = await fetch(BASE + ruta, { method: metodo, headers: cabeceras, body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo) });
-  } catch {
-    console.error(`No pude conectarme a ${BASE}. ¿Está prendido el servidor (INICIAR-LOCAL.bat)?`);
-    process.exit(1);
-  }
-  const datos = r.status === 204 ? null : await r.json().catch(() => null);
-  if (!r.ok) {
-    const e = new Error((datos && datos.error) || `Error ${r.status}`);
-    e.estado = r.status;
-    throw e;
-  }
-  return { r, datos };
+function escribir(relativa, contenido) {
+  const ruta = join(RAIZ, relativa);
+  mkdirSync(dirname(ruta), { recursive: true });
+  writeFileSync(ruta, contenido);
 }
 
-async function main() {
-  const { usuario, clave } = credenciales();
-  const login = await api('POST', '/api/admin/login', { usuario, clave });
-  cookie = (login.r.headers.get('set-cookie') || '').split(';')[0];
-  if (!cookie) throw new Error('El servidor no devolvió la sesión.');
-
-  const { datos } = await api('GET', '/api/admin/historias');
-  const existentes = datos.historias;
-
-  if (BORRAR) {
-    const deEjemplo = existentes.filter((h) => h.etiquetas.includes(ETIQUETA));
-    for (const h of deEjemplo) {
-      await api('DELETE', `/api/admin/historias/${h.id}`);
-      console.log(`Borrada: ${h.titulo}`);
-    }
-    console.log(deEjemplo.length ? `Listo: se borraron ${deEjemplo.length} obras de ejemplo.` : 'No había obras de ejemplo para borrar.');
-    return;
-  }
-
-  const slugs = new Set(existentes.map((h) => h.slug));
+function main() {
+  const plantilla = readFileSync(join(RAIZ, 'lector.html'), 'utf8');
+  const resumenes = leerIndice();
+  const slugs = new Set(resumenes.map((h) => h.slug));
+  const ahora = Date.now();
   let creadas = 0;
-  for (const obra of OBRAS) {
-    if (slugs.has(obra.slug)) {
-      console.log(`Ya estaba: ${obra.titulo}`);
-      continue;
+
+  OBRAS.forEach((ejemplo, i) => {
+    if (ejemplo.estado !== 'publicada') return;
+    if (slugs.has(ejemplo.slug)) {
+      console.log(`Ya estaba: ${ejemplo.titulo}`);
+      return;
     }
-    await api('POST', '/api/admin/historias', obra);
+    const datos = validarObra(ejemplo);
+    // Fechas escalonadas (una por día hacia atrás) para que el orden "más recientes" sea estable.
+    const fecha = new Date(ahora - i * 24 * 3600 * 1000).toISOString();
+    const obra = { ...datos, id: nuevoId(), slug: ejemplo.slug, portada: null, portadaV: 0, creada: fecha, actualizada: fecha, publicada: fecha };
+    for (const [relativa, contenido] of archivosDeObra(obra, plantilla, CONFIG.urlSitio)) escribir(relativa, contenido);
+    resumenes.push(resumenDe(obra));
     creadas++;
-    console.log(`Cargada: ${obra.titulo} (${obra.categoria}${obra.estado === 'borrador' ? ', borrador' : ''})`);
-  }
-  console.log(`Listo: ${creadas} obras nuevas. Miralas en ${BASE}/`);
+    console.log(`Generada: ${obra.titulo} (${obra.categoria})`);
+  });
+
+  escribir('datos/historias.json', indicePublico(resumenes));
+  console.log(`Listo: ${creadas} obras nuevas, ${resumenes.filter((h) => h.estado === 'publicada').length} en la biblioteca.`);
 }
 
-main().catch((e) => {
-  console.error('No se pudieron cargar los ejemplos:', e.message);
-  process.exit(1);
-});
+main();

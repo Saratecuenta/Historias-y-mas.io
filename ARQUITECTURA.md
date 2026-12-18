@@ -1,140 +1,160 @@
-# SaraTeCuenta — arquitectura y contrato
+# SaraTeCuenta — arquitectura y contrato (versión GitHub Pages)
 
 Sitio de lectura de historias, novelas y relatos. La autora (Sara) carga las obras
-desde un panel secreto; los lectores llegan desde Instagram (casi todos en celular,
-dentro del navegador interno de Instagram).
+desde un panel; los lectores llegan desde Instagram (casi todos en celular, dentro
+del navegador interno de Instagram).
+
+> La versión anterior (Cloudflare Pages + base D1 + login en el servidor) quedó
+> guardada en la rama `version-cloudflare`.
 
 ## Plataforma
 
-- **Cloudflare Pages** (gratis): archivos estáticos en `public/`, funciones en `functions/`
-  (Pages Functions, runtime de Workers), base **D1** (SQLite) con binding `DB`.
-- Sin paso de build, sin frameworks: HTML + CSS + JavaScript en módulos ES.
-- Desarrollo local: `npx wrangler pages dev` (lee `wrangler.toml` y `.dev.vars`).
-- Textos de interfaz, nombres de campos y mensajes de error: **en español**.
+- **GitHub Pages**, publicando la **raíz** de la rama `main` del repositorio
+  `Saratecuenta/Historias-y-mas.io` (público). Dirección: `https://saratecuenta.github.io/Historias-y-mas.io/`.
+- **Todo es estático**: no hay servidor, ni base de datos, ni cookies de sesión.
+  Las obras son archivos dentro del mismo repositorio. Publicar = hacer un commit.
+- El **panel** es una página estática que guarda las obras con la API de GitHub,
+  usando un token que está cifrado con la contraseña de la autora.
+- Sin paso de build, sin frameworks, sin dependencias de npm. HTML + CSS + JavaScript en módulos ES.
+- Textos de interfaz, nombres de campos, variables y mensajes de error: **en español**.
 
-## Carpetas y dueños
+## Rutas: regla de oro
+
+El sitio vive en una subcarpeta (`/Historias-y-mas.io/`), así que **ninguna ruta puede empezar con `/`**.
+
+- En los HTML: rutas relativas al archivo (`css/base.css`, `../js/temas.js`, `./` para la portada del sitio).
+- En los JS: los `import` son relativos al módulo (`./temas.js`, `../js/formato.js`).
+  Toda dirección interna que se arma en JS (fetch, enlaces, imágenes) sale de `js/config.js`:
+  `RAIZ` (URL de la raíz del sitio), `urlDe('datos/historias.json')`, `urlHistoria(slug, cap)`.
+- Única excepción: `404.html` (GitHub la sirve para cualquier ruta inexistente, a cualquier profundidad)
+  lleva `/Historias-y-mas.io/` escrito a mano.
+
+## Carpetas
 
 | Ruta | Qué es |
 |---|---|
-| `public/css/temas.css`, `public/js/temas.js`, `public/js/formato.js` | **Compartidos, ya escritos. No modificarlos.** Paletas, catálogo de temáticas/tipos/reacciones y formato de texto. |
-| `functions/**`, `wrangler.toml`, `package.json`, `scripts/**`, `.dev.vars`, `.gitignore`, `*.bat` | Servidor (API, sesión, páginas renderizadas, herramientas). |
-| `public/index.html`, `public/lector.html`, `public/404.html`, `public/css/{base,inicio,lector}.css`, `public/js/{config,api,inicio,lector,ambiente}.js`, `public/img/**`, `public/robots.txt` | Sitio público. |
-| `public/panel-k7x2m9qd/**` (`index.html`, `panel.css`, `panel.js`, …) | Panel de administración. |
+| `index.html`, `lector.html`, `404.html`, `css/`, `img/`, `robots.txt` | Sitio público. `lector.html` es la **plantilla** de las páginas de obra. |
+| `js/temas.js`, `js/formato.js` | Catálogo de temáticas y formato de texto seguro. Compartidos, no cambiar su interfaz. |
+| `js/config.js` | Datos del sitio, repositorio, `RAIZ`, `urlDe`, `urlHistoria`. Compartido. |
+| `js/cripto.js` | Cifrado del panel (llave, sobres). Compartido. |
+| `js/publicar.js` | Validación de obras y generación de los archivos públicos. Compartido. |
+| `js/api.js`, `js/inicio.js`, `js/lector.js`, `js/ambiente.js`, … | Sitio público. |
+| `panel-k7x2m9qd/` | Panel de administración (`index.html`, `panel.css`, `panel.js`, `api.js`, `github.js`, …) y `llave.json`. |
+| `datos/` | **Las obras.** Lo escribe el panel (o los scripts); no se edita a mano. |
+| `historia/<slug>/index.html` | Página de cada obra publicada. Generada. |
+| `scripts/`, `*.bat`, `LEEME.md` | Herramientas para la compu (servidor de prueba, llave, ejemplos). |
 
-## Variables de entorno (`.dev.vars` en local, secretos de Pages en producción)
+## Datos en el repositorio
 
-- `ADMIN_USER` — usuario del panel.
-- `ADMIN_PASS_HASH` — `pbkdf2$100000$<salB64>$<hashB64>` (PBKDF2-SHA256, 32 bytes; Workers no admite más de 100000 iteraciones).
-- `SESSION_SECRET` — 32+ bytes aleatorios en base64, firma las sesiones (HMAC-SHA256).
-- `ADMIN_PATH` — palabra secreta de la puerta del panel.
+### Públicos (los lee el sitio)
 
-## Rutas de páginas
+- `datos/historias.json` → `{ "historias": [resumen…] }`, solo publicadas, destacadas primero y después por `publicada` descendente.
+- `datos/obras/<slug>/cap-<n>.json` → `{ "n": 1, "titulo": "…", "contenido": "texto con marcas de formato.js" }`.
+- `datos/portadas/<id>-<v>.<webp|jpg|png>` → imagen de portada. `v` sube con cada imagen nueva.
+  (La portada de un borrador también queda acá: es una imagen suelta, sin título ni texto.)
+- `historia/<slug>/index.html` → `lector.html` completado por `paginaDeObra()` (tema, metadatos para compartir,
+  rutas con `../../`, y `<script id="datos-historia" type="application/json">{"historia": detalle}</script>`).
 
-- `/` → `public/index.html` (biblioteca).
-- `/historia/<slug>` → función `functions/historia/[slug].js`: busca la obra en D1, toma el
-  asset `/lector` (`env.ASSETS.fetch`) y con `HTMLRewriter` completa:
-  - `<html data-tema="<categoria>">` y, si la obra tiene `color`, `style="--acento:<color>"`.
-  - `<title>`, `meta[name=description]`, `meta[name=theme-color]`,
-    `meta[property="og:title"|"og:description"|"og:image"|"og:url"]`, `meta[name="twitter:image"]`, `link[rel=canonical]`.
-  - `<script id="datos-historia" type="application/json">` con `{"historia": <detalle>}` (escapar `<` como `<`).
-  - Obra inexistente o en borrador → 404 con el asset `/404`. Con sesión de admin válida, los borradores sí se ven (vista previa).
-  - Capítulo inicial opcional por query: `/historia/<slug>?cap=3`.
-- `/puerta/<clave>` → función `functions/puerta/[clave].js`: si `clave === env.ADMIN_PATH` devuelve el HTML del
-  panel (`/panel-k7x2m9qd/`) con `Cache-Control: no-store` y `X-Robots-Tag: noindex, nofollow`; si no, el mismo 404 del sitio.
-  El panel no está enlazado desde ningún lado.
-
-## Formato de datos
-
-**Resumen de obra** (listados):
+**Resumen:**
 
 ```json
 {
   "id": "h_a1b2c3d4e5", "slug": "la-casa-del-fondo", "titulo": "La casa del fondo",
-  "tipo": "relato", "categoria": "terror", "sinopsis": "…", "etiquetas": ["casa", "infancia"],
+  "tipo": "relato", "categoria": "terror", "sinopsis": "…", "etiquetas": ["casa"],
   "advertencia": "", "color": null, "estado": "publicada", "destacada": false,
-  "portada": "/api/portada/h_a1b2c3d4e5?v=3", "numCapitulos": 1, "palabras": 1840, "minutos": 8,
-  "vistas": 120, "reacciones": { "amor": 4, "miedo": 9, "llanto": 0, "risa": 0, "fuego": 2 },
+  "portada": "datos/portadas/h_a1b2c3d4e5-3.webp", "numCapitulos": 1, "palabras": 1840, "minutos": 8,
   "creada": "2026-12-03T15:00:00.000Z", "actualizada": "…", "publicada": "…"
 }
 ```
 
-- `tipo` ∈ `IDS_TIPOS`, `categoria` ∈ `IDS_TEMAS`, claves de `reacciones` = `IDS_REACCIONES` (todo en `public/js/temas.js`).
-- `portada` es `null` si no hay imagen. `color` es `null` o `#rrggbb` (acento propio de la obra).
-- `advertencia`: texto libre opcional de aviso de contenido ("violencia", "+18"…). `publicada` es `null` en borradores.
-- `minutos` = `max(1, round(palabras / 220))`.
+- `portada` es una ruta relativa a la raíz del sitio (o `null`). `color` es `null` o `#rrggbb`.
+- No hay `vistas` ni `reacciones`: sin servidor no se pueden contar entre lectores.
 
-**Detalle** = resumen + `"capitulos": [{ "n": 1, "titulo": "…", "palabras": 900, "minutos": 4 }]` (sin el contenido).
+**Detalle** = resumen + `"capitulos": [{ "n": 1, "titulo": "…", "palabras": 900, "minutos": 4 }]`.
 
-**Capítulo**: `{ "n": 1, "titulo": "…", "contenido": "texto con marcas de formato.js" }`. `n` empieza en 1.
-Las obras de un solo capítulo pueden tener `titulo` vacío.
+### Privados (cifrados; solo los abre el panel)
 
-Errores: siempre JSON `{ "error": "mensaje en español para mostrar" }` con el código HTTP que corresponda.
-
-## API pública
-
-| Método y ruta | Respuesta |
-|---|---|
-| `GET /api/historias` | `{ "historias": [resumen…] }` solo publicadas; primero destacadas, después por `publicada` descendente. |
-| `GET /api/historias/<slug>` | `{ "historia": detalle }` · 404 |
-| `GET /api/historias/<slug>/capitulos/<n>` | capítulo · 404 |
-| `POST /api/historias/<slug>/vista` | 204. Suma una vista (el cliente la manda una vez por sesión). |
-| `POST /api/historias/<slug>/reaccion` | cuerpo `{ "visitante": "<uuid>", "tipo": "amor" \| null }` → `{ "reacciones": {…}, "mia": "amor" \| null }`. Una reacción por visitante y obra; `null` la quita. |
-| `GET /api/historias/<slug>/reaccion?visitante=<uuid>` | `{ "reacciones": {…}, "mia": … }` |
-| `GET /api/portada/<id>` | la imagen, `Cache-Control: public, max-age=31536000, immutable` |
-
-Con sesión de admin válida, las rutas de lectura también devuelven borradores (y con `Cache-Control: no-store`).
-Sin sesión: `Cache-Control: public, max-age=30` en listados y obras.
-
-## API de administración (cookie de sesión)
-
-| Método y ruta | Detalle |
-|---|---|
-| `POST /api/admin/login` | `{ "usuario", "clave" }` → 200 `{ "ok": true, "usuario" }` + cookie · 401 `{error}` · 429 `{error, "reintentarEn": segundos}` |
-| `POST /api/admin/logout` | 204, borra la cookie |
-| `GET /api/admin/sesion` | 200 `{ "ok": true, "usuario" }` · 401 |
-| `GET /api/admin/historias` | `{ "historias": [resumen…] }` todas, por `actualizada` descendente |
-| `GET /api/admin/historias/<id>` | `{ "historia": detalle con capitulos: [{ n, titulo, contenido, palabras, minutos }] }` |
-| `POST /api/admin/historias` | crea; cuerpo abajo → 201 `{ "historia": detalle }` |
-| `PUT /api/admin/historias/<id>` | reemplaza datos y capítulos → `{ "historia": detalle }` |
-| `PATCH /api/admin/historias/<id>` | cambio rápido: cualquiera de `{ "estado", "destacada" }` → `{ "historia": resumen }` |
-| `DELETE /api/admin/historias/<id>` | 204 (borra obra, capítulos, portada y reacciones) |
-| `PUT /api/admin/historias/<id>/portada` | cuerpo = bytes de la imagen, `Content-Type: image/webp\|jpeg\|png`, máx. 700 KB → `{ "portada": "/api/portada/<id>?v=N" }` |
-| `DELETE /api/admin/historias/<id>/portada` | 204 |
-| `GET /api/admin/respaldo` | descarga un JSON con todas las obras y capítulos (sin imágenes) |
-
-Cuerpo de crear/reemplazar:
+- `panel-k7x2m9qd/llave.json` → sobre que se abre con usuario + contraseña (`abrirLlave`). Adentro: `{ dk, token }`.
+  `dk` es la clave de datos (32 bytes); `token` es el token de GitHub o `null` si todavía no se conectó.
+- `datos/panel/indice.json` → sobre cifrado con `dk` de `{ "obras": [resumen…] }` con **todas** las obras (borradores incluidos).
+- `datos/panel/obras/<id>.json` → sobre cifrado con `dk` del **maestro** de cada obra:
 
 ```json
-{ "titulo": "…", "slug": "opcional", "tipo": "relato", "categoria": "terror", "sinopsis": "…",
-  "etiquetas": ["…"], "advertencia": "", "color": null, "estado": "borrador", "destacada": false,
+{ "id": "h_…", "slug": "…", "titulo": "…", "tipo": "…", "categoria": "…", "sinopsis": "…", "etiquetas": [],
+  "advertencia": "", "color": null, "estado": "borrador", "destacada": false,
+  "portada": null, "portadaV": 0, "creada": "…", "actualizada": "…", "publicada": null,
   "capitulos": [{ "titulo": "", "contenido": "…" }] }
 ```
 
-- Límites: `titulo` 1–160, `sinopsis` ≤ 600, `advertencia` ≤ 200, hasta 12 etiquetas de ≤ 30, 1–400 capítulos, `contenido` ≤ 1 500 000 caracteres, título de capítulo ≤ 160.
-- `slug`: se genera del título al crear (sin acentos, minúsculas, guiones, único). Al reemplazar **no cambia** salvo que venga un `slug` distinto (los links ya compartidos no deben romperse).
-- `publicada` se fija la primera vez que la obra pasa a `publicada` y no cambia después.
+Un sobre es `{ "v": 1, "iv": "<base64>", "datos": "<base64>" }` (AES-256-GCM). Ver `js/cripto.js`.
 
-## Seguridad
+El maestro es la fuente de verdad. Los archivos públicos de una obra se derivan de él con `js/publicar.js`
+(`resumenDe`, `detalleDe`, `archivosDeObra`, `indicePublico`, `carpetasDeObra`, `rutaPortada`).
 
-- Sesión: cookie `stc_sesion` = `<vencimiento>.<aleatorio>.<firma HMAC>`, `HttpOnly; SameSite=Strict; Path=/`, `Secure` cuando la página es https, 7 días.
-- Login: comparación en tiempo constante; máx. 5 intentos fallidos por IP cada 15 minutos (tabla en D1) → 429.
-- Toda ruta `/api/admin/*` salvo login exige sesión. Las que modifican exigen además `Origin` igual al del sitio.
-- Reacciones y vistas: tope por IP (hash, nunca la IP en claro) para que no se puedan inflar con un script.
-- El contenido se guarda como texto plano con marcas; se convierte a HTML solo con `renderizar()` de `formato.js`, que escapa todo.
+## Guardar una obra = un commit
+
+Cada operación del panel (crear, guardar, publicar, despublicar, destacar, eliminar, portada) es **un solo commit**
+hecho con la API de Git de GitHub (blobs → tree con `base_tree` → commit → mover `refs/heads/main`), que deja coherentes:
+
+1. el maestro `datos/panel/obras/<id>.json` (o su borrado),
+2. `datos/panel/indice.json`,
+3. `datos/historias.json`,
+4. los archivos públicos de la obra: se escriben los de `archivosDeObra()` y se **borra** cualquier otro archivo que haya
+   bajo `carpetasDeObra(slug)` (capítulos que ya no existen, obra que pasó a borrador). Si cambió el slug, también las carpetas del slug viejo,
+5. la portada, si cambió (se borra la versión anterior).
+
+Reglas que antes hacía el servidor y ahora hace el panel:
+
+- `id` con `nuevoId()`. `slug` con `slugificar(titulo)` + `slugLibre()` al crear; al editar **no cambia** salvo pedido explícito
+  (los enlaces ya compartidos no deben romperse). Dos obras no pueden compartir slug.
+- `creada` al crear; `actualizada` en cada cambio; `publicada` se fija la primera vez que pasa a `publicada` y no cambia más.
+- Validación con `validarObra()` (mismos límites que antes). Portada: WEBP/JPG/PNG verificada con `tipoDeImagen()`, máx. 700 KB.
+- Si la rama cambió entre la lectura y la escritura (el commit no es descendiente directo), se relee y se reintenta una vez.
+
+GitHub Pages tarda **alrededor de un minuto** en mostrar un commit nuevo. El panel lee siempre por la API (dato fresco);
+el sitio público lee los archivos ya publicados.
+
+## Seguridad: qué protege a qué
+
+- **No hay secretos en el código**: el repositorio es público. Tampoco hay "dirección secreta" posible: la carpeta del panel
+  se ve en el repositorio. Lo que protege el panel es la **contraseña**.
+- `llave.json` se abre con PBKDF2-SHA256 (600 000 iteraciones) + AES-256-GCM. Quien tenga el archivo puede probar contraseñas
+  sin límite de intentos en su propia compu, así que la contraseña tiene que ser **larga** (mínimo 12; recomendado 4 palabras o más).
+- El token de GitHub es de permisos finos: **solo este repositorio, solo "Contents: read and write"**. Lo peor que puede hacer
+  quien lo robe es modificar este sitio (y queda en el historial de Git, se puede deshacer).
+- Sesión del panel: `dk` y token viven en memoria y en `sessionStorage` (se borran al cerrar la pestaña). Nunca en `localStorage`.
+- Los borradores y el índice completo van cifrados. Lo publicado es público por definición. Si una obra publicada vuelve a
+  borrador, sus archivos se borran del sitio pero siguen en el historial de Git.
+- El contenido se guarda como texto plano con marcas y se convierte a HTML solo con `renderizar()` de `formato.js`, que escapa todo.
   Nunca insertar en el DOM con `innerHTML` un dato que no haya pasado por `renderizar()` o `escapar()`.
-- Cabeceras en todas las respuestas: `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy` y una
-  `Content-Security-Policy` que solo deja correr scripts del propio sitio. Están en dos lugares que tienen que coincidir:
-  `public/_headers` (archivos estáticos) y `CABECERAS_SEGURAS` en `functions/_lib/http.js` (funciones).
-  Consecuencia: **no puede haber `<script>` en línea ni atributos `onclick=`** en ningún HTML; todo JS va en archivos
-  (por eso existen `public/js/tema-inicial.js` y `public/js/perdida.js`).
-- La carpeta `/panel-k7x2m9qd/` no entrega su página directo: `functions/panel-k7x2m9qd/index.js` responde el 404 del sitio.
-  El HTML del panel solo sale por `/puerta/<clave>`.
-- La biblioteca pública filtra `estado === "publicada"` aunque haya sesión de admin; los borradores se ven solo por su enlace directo.
+- Cada HTML lleva `<meta http-equiv="Content-Security-Policy">`: scripts solo del propio sitio (nada en línea, ningún `onclick=`),
+  y conexiones solo al propio sitio (el panel suma `https://api.github.com`).
+
+## Interfaz del panel con sus datos (`panel-k7x2m9qd/api.js`)
+
+`lista.js`, `editor.js` y `panel.js` solo hablan con el objeto `api`. Mismas firmas y formas de respuesta que la versión con servidor:
+
+| Llamada | Devuelve |
+|---|---|
+| `api.sesion()` | `{ ok: true, usuario, conectado }` o lanza `ErrorApi` con `estado: 401` |
+| `api.entrar(usuario, clave)` | `{ ok: true, usuario, conectado }` · `ErrorApi` 401 si no abre la llave |
+| `api.salir()` | `null` |
+| `api.conectar(token)` | valida el token contra el repositorio, lo guarda dentro de `llave.json` (commit) → `{ ok: true }` |
+| `api.cambiarClave(claveActual, claveNueva)` | rehace `llave.json` (commit) → `{ ok: true }` |
+| `api.listar()` | `{ historias: [resumen…] }` todas, por `actualizada` descendente |
+| `api.obtener(id)` | `{ historia: detalle con capitulos: [{ n, titulo, contenido, palabras, minutos }] }` |
+| `api.crear(datos)` / `api.reemplazar(id, datos)` | `{ historia: detalle }` |
+| `api.cambiar(id, { estado?, destacada? })` | `{ historia: resumen }` |
+| `api.eliminar(id)` | `null` |
+| `api.subirPortada(id, blob)` | `{ portada: "datos/portadas/<id>-<v>.<ext>" }` |
+| `api.quitarPortada(id)` | `null` |
+| `api.respaldo()` | un `Blob` JSON con todos los maestros descifrados |
+
+Errores: `ErrorApi` con `message` en español para mostrar y `estado` (400 validación, 401 sin sesión, 404, 409 conflicto, 0 sin conexión).
 
 ## Temas
 
-Cada temática es un valor de `data-tema`. `temas.css` define para cada una las variables
+Cada temática es un valor de `data-tema`. `css/temas.css` define para cada una las variables
 `--fondo --fondo-2 --superficie --superficie-2 --texto --texto-suave --acento --acento-2 --borde --brillo --sobre-acento --fuente-titulo`.
-Poner `data-tema="terror"` en `<html>` tiñe la página entera; ponerlo en una tarjeta tiñe solo la tarjeta
-(así cada obra lleva el contorno de su temática en la biblioteca). El `color` propio de una obra pisa `--acento` con `style`.
-`temas.js` da nombre, ícono, frase y `efecto` de ambiente de cada temática.
+Poner `data-tema="terror"` en `<html>` tiñe la página entera; ponerlo en una tarjeta tiñe solo la tarjeta.
+El `color` propio de una obra pisa `--acento` con `style`. `js/temas.js` da nombre, ícono, frase y `efecto` de ambiente.

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="es" data-tema="marca">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <title>SaraTeCuenta · historias, novelas y relatos</title>
+  <meta name="description" content="Historias de terror, romance, fantasía y más, escritas por Sara. Novelas por capítulos y relatos para leer desde el celular.">
+  <meta name="theme-color" content="#14101c">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SaraTeCuenta">
+  <meta property="og:title" content="SaraTeCuenta">
+  <meta property="og:description" content="Historias, novelas y relatos para quedarte un rato más. Elegí tu temática y empezá a leer.">
+  <meta property="og:image" content="img/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="SaraTeCuenta: historias para quedarte un rato más">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="img/og.png">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="img/icono-180.png">
+  <!-- Pinta la temática compartida (?tema=terror) desde el primer cuadro, antes de que cargue el JS. -->
+  <script src="js/tema-inicial.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&amp;family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&amp;family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700&amp;family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400;1,9..144,600&amp;family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&amp;family=Playfair+Display:ital,wght@0,500;0,700;1,500&amp;family=Space+Grotesk:wght@400;600&amp;display=swap">
+  <link rel="stylesheet" href="css/temas.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/inicio.css">
+  <script type="module" src="js/inicio.js"></script>
+</head>
+<body>
+  <a class="saltar" href="#biblioteca">Ir a las historias</a>
+  <canvas id="ambiente" class="ambiente" aria-hidden="true"></canvas>
+
+  <header class="cabecera">
+    <div class="cabecera-barra">
+      <span class="sello" aria-hidden="true">Biblioteca</span>
+      <a id="boton-instagram" class="boton-instagram" href="./" target="_blank" rel="noopener" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1" fill="currentColor" stroke="none"/></svg>
+        <span>Seguime</span>
+      </a>
+    </div>
+    <h1 class="logo logo-grande">
+      <span class="logo-sara">Sara</span><span class="logo-cuenta"><b>Te</b>Cuenta</span>
+    </h1>
+    <p id="frase-tema" class="frase-tema">Historias para quedarte un rato más.</p>
+    <p id="lema" class="lema">Historias, novelas y relatos para leer de a poco o de un tirón.</p>
+  </header>
+
+  <nav class="riel" aria-label="Temáticas">
+    <div id="riel-temas" class="riel-pista" role="group" aria-label="Elegí una temática"></div>
+  </nav>
+
+  <main id="biblioteca" class="biblioteca">
+    <section id="seguir-leyendo" class="seguir-leyendo" aria-labelledby="titulo-seguir" hidden>
+      <h2 id="titulo-seguir" class="titulo-seccion">Seguí leyendo</h2>
+      <div id="lista-seguir" class="lista-seguir"></div>
+    </section>
+
+    <section id="destacada" class="destacada" aria-label="Obra destacada" hidden></section>
+
+    <section class="coleccion" aria-labelledby="titulo-grilla">
+      <div class="coleccion-cabecera">
+        <h2 id="titulo-grilla" class="titulo-seccion">Todas las historias</h2>
+        <p id="contador" class="contador" aria-live="polite"></p>
+      </div>
+
+      <div class="controles">
+        <div id="filtro-tipos" class="filtro-tipos" role="group" aria-label="Tipo de obra" hidden></div>
+        <div class="controles-fila">
+          <label class="buscador">
+            <span class="visualmente-oculto">Buscar historias</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+            <input id="buscador" type="search" placeholder="Buscar historias" autocomplete="off" enterkeyhint="search">
+          </label>
+          <label class="orden">
+            <span class="visualmente-oculto">Ordenar</span>
+            <select id="orden">
+              <option value="recientes">Más recientes</option>
+              <option value="cortas">Más cortas primero</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div id="estado" class="estado" role="status" hidden></div>
+      <div id="grilla" class="grilla" aria-busy="true"></div>
+    </section>
+  </main>
+
+  <footer class="pie">
+    <span class="logo" aria-hidden="true"><span class="logo-sara">Sara</span><span class="logo-cuenta"><b>Te</b>Cuenta</span></span>
+    <p>Historias escritas de noche, para leer cuando quieras. Gracias por pasar.</p>
+    <p class="pie-anio">© <span id="anio">2026</span> SaraTeCuenta</p>
+  </footer>
+</body>
+</html>
