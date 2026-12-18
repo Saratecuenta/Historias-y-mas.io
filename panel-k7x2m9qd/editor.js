@@ -3,14 +3,15 @@
 // local automática, aviso al salir con cambios y, si la sesión vence a mitad
 // de camino, el formulario queda intacto detrás de la pantalla de entrada.
 
-import { TEMAS, TIPOS, IDS_TEMAS, IDS_TIPOS, temaPorId, tipoPorId } from '/js/temas.js';
-import { renderizar, contarPalabras, minutosDeLectura } from '/js/formato.js';
-import { api } from '/panel-k7x2m9qd/api.js';
-import { achicarImagen } from '/panel-k7x2m9qd/imagen.js';
+import { TEMAS, TIPOS, IDS_TEMAS, IDS_TIPOS, temaPorId, tipoPorId } from '../js/temas.js';
+import { renderizar, contarPalabras, minutosDeLectura } from '../js/formato.js';
+import { urlHistoria } from '../js/config.js';
+import { api, esErrorDeSesion } from './api.js';
+import { achicarImagen } from './imagen.js';
 import {
-  $, el, aviso, preguntar, copiarEnlace, enlaceDeObra, esColor, esPortadaValida,
-  normalizarTexto, numero, plural, hora, fechaYHora,
-} from '/panel-k7x2m9qd/ui.js';
+  $, el, aviso, preguntar, copiarEnlace, enlaceDeObra, esColor, esPortadaValida, srcPortada, recordarPortada,
+  normalizarTexto, numero, plural, hora, fechaYHora, DEMORA_SITIO,
+} from './ui.js';
 
 // Los mismos límites del contrato (ARQUITECTURA.md), para avisar antes de mandar.
 const LIMITES = {
@@ -22,10 +23,10 @@ const CADA_CUANTO_COPIA_LOCAL = 3000;
 const ESCRITORIO = window.matchMedia('(min-width: 1100px)');
 
 // ---------- Estado ----------
-let obra = null;           // datos del formulario + id, slug, estado y portada del servidor
+let obra = null;           // datos del formulario + id, slug, estado y portada guardados
 let capActual = 0;
 let modoMulti = false;     // una obra con capítulos muestra la lista y el título de cada uno
-let instantanea = '';      // serialización de lo último que aceptó el servidor
+let instantanea = '';      // serialización de lo último que quedó guardado
 let sucio = false;
 let portadaNueva = null;   // Blob listo para subir al guardar
 let portadaQuitada = false;
@@ -47,7 +48,7 @@ export function iniciarEditor({ alVolver }) {
   $('campo-tipo').replaceChildren(...TIPOS.map((t) => el('option', { value: t.id }, t.nombre)));
 
   $('editor-volver').addEventListener('click', alVolver);
-  $('editor-copiar').addEventListener('click', () => obra?.slug && copiarEnlace(obra.slug, obra.estado !== 'publicada'));
+  $('editor-copiar').addEventListener('click', () => obra?.slug && obra.estado === 'publicada' && copiarEnlace(obra.slug));
   $('boton-guardar').addEventListener('click', (e) => guardar(e.currentTarget.dataset.destino));
   $('boton-publicar').addEventListener('click', (e) => guardar(e.currentTarget.dataset.destino));
   $('editor-recuperar-si').addEventListener('click', recuperarCopiaLocal);
@@ -158,6 +159,14 @@ export function iniciarEditor({ alVolver }) {
     if (archivo) elegirPortada(archivo);
   });
   $('portada-quitar').addEventListener('click', quitarPortada);
+  // Una portada recién subida tarda cerca de un minuto en estar en GitHub Pages:
+  // mientras tanto, nada de ícono roto.
+  $('portada-img').addEventListener('error', () => {
+    if (!$('portada-img').getAttribute('src')) return;
+    $('portada-img').hidden = true;
+    $('portada-zona-texto').textContent = 'La portada se está publicando: aparece en un minuto. Tocá para cambiarla.';
+  });
+  $('vp-portada').addEventListener('error', () => { $('vp-portada-caja').hidden = true; });
 
   // Pestañas Escribir / Vista previa (solo en pantallas angostas)
   $('pestana-escribir').addEventListener('click', () => elegirPestana(false));
@@ -244,7 +253,7 @@ export async function abrirEditor(id) {
     } catch (e) {
       if (carga !== cargaActual) return true;
       $('editor-cargando').hidden = true;
-      if (e.estado === 401) { abierto = false; return true; } // la entrada ya está a la vista; al volver se reintenta
+      if (esErrorDeSesion(e)) { abierto = false; return true; } // la entrada o la conexión ya están a la vista; al volver se reintenta
       aviso('No se pudo abrir la obra: ' + e.message, 'error');
       abierto = false;
       return false;
@@ -358,9 +367,10 @@ function actualizarCabecera() {
   insignia.hidden = !obra.id;
   insignia.textContent = publicada ? 'Publicada' : 'Borrador';
   insignia.className = 'insignia ' + (publicada ? 'insignia-publicada' : 'insignia-borrador');
-  $('editor-ver').hidden = !obra.slug;
-  $('editor-copiar').hidden = !obra.slug;
-  if (obra.slug) $('editor-ver').href = '/historia/' + encodeURIComponent(obra.slug);
+  // Los borradores no tienen página: no hay nada que ver ni compartir todavía.
+  $('editor-ver').hidden = !(obra.slug && publicada);
+  $('editor-copiar').hidden = !(obra.slug && publicada);
+  if (obra.slug) $('editor-ver').href = urlHistoria(obra.slug);
 
   const secundario = $('boton-guardar');
   const principal = $('boton-publicar');
@@ -739,7 +749,7 @@ async function importarArchivo(archivo) {
 
 function dibujarPortada() {
   const img = $('portada-img');
-  const fuente = urlPortadaLocal && portadaNueva ? urlPortadaLocal : (!portadaQuitada && obra.portada) || null;
+  const fuente = urlPortadaLocal && portadaNueva ? urlPortadaLocal : (!portadaQuitada && obra.portada && srcPortada(obra.portada)) || null;
   if (fuente) {
     img.src = fuente;
     img.hidden = false;
@@ -795,7 +805,10 @@ async function sincronizarPortada() {
   if (portadaNueva) {
     const enviada = portadaNueva;
     const respuesta = await api.subirPortada(obra.id, enviada);
-    if (esPortadaValida(respuesta?.portada)) obra.portada = respuesta.portada;
+    if (esPortadaValida(respuesta?.portada)) {
+      obra.portada = respuesta.portada;
+      recordarPortada(respuesta.portada, enviada);
+    }
     if (portadaNueva === enviada) {
       portadaNueva = null;
       if (urlPortadaLocal) URL.revokeObjectURL(urlPortadaLocal);
@@ -834,7 +847,7 @@ function actualizarVista() {
   const tipo = tipoPorId(obra.tipo);
   const cap = obra.capitulos[capActual];
 
-  const fuente = urlPortadaLocal && portadaNueva ? urlPortadaLocal : (!portadaQuitada && obra.portada) || null;
+  const fuente = urlPortadaLocal && portadaNueva ? urlPortadaLocal : (!portadaQuitada && obra.portada && srcPortada(obra.portada)) || null;
   $('vp-portada-caja').hidden = !fuente;
   if (fuente) $('vp-portada').src = fuente;
   else $('vp-portada').removeAttribute('src');
@@ -975,7 +988,7 @@ function bloquearBotones(bloquear) {
   }
 }
 
-// Devuelve true si la obra quedó guardada en el servidor.
+// Devuelve true si la obra quedó guardada en el repositorio.
 async function guardar(destino) {
   if (!obra || guardando) return false;
   if (destino !== 'publicada') destino = 'borrador';
@@ -1008,7 +1021,7 @@ async function guardar(destino) {
     const respuesta = eraNueva ? await api.crear(cuerpo) : await api.reemplazar(obra.id, cuerpo);
     if (obra !== obraGuardada) return true; // salió del editor mientras guardaba
     const h = respuesta?.historia;
-    if (!h?.id) throw new Error('El servidor no devolvió la obra guardada.');
+    if (!h?.id) throw new Error('No llegó la obra guardada.');
     obra.id = h.id;
     obra.slug = h.slug || obra.slug;
     obra.estado = h.estado === 'publicada' ? 'publicada' : 'borrador';
@@ -1035,15 +1048,19 @@ async function guardar(destino) {
     } else if (sucio) {
       mostrarEstado('Guardado a las ' + hora() + ', pero hay cambios nuevos sin guardar.', 'alerta');
     } else {
-      mostrarEstado((obra.estado === 'publicada' ? 'Publicada. Guardado a las ' : 'Borrador guardado a las ') + hora() + '.', 'ok');
+      mostrarEstado(obra.estado === 'publicada'
+        ? 'Publicada. Guardado a las ' + hora() + '. ' + DEMORA_SITIO
+        : 'Borrador guardado a las ' + hora() + '.', 'ok');
     }
     if (obra.estado === 'publicada' && estadoAnterior !== 'publicada') festejarPublicacion();
-    else if (obra.estado === 'borrador' && estadoAnterior === 'publicada') aviso('Pasó a borrador: ya no se ve en el sitio.', 'info');
+    else if (obra.estado === 'borrador' && estadoAnterior === 'publicada') aviso('Pasó a borrador: deja de verse en el sitio en más o menos un minuto.', 'info');
     return !errorPortada;
   } catch (e) {
     if (obra !== obraGuardada) return false;
     if (e.estado === 401) {
       mostrarEstado('Tu sesión venció. Entrá de nuevo y tocá Guardar otra vez: no se perdió nada.', 'error');
+    } else if (esErrorDeSesion(e)) {
+      mostrarEstado('Hay que conectar el panel con GitHub. Cuando lo hagas, tocá Guardar otra vez: no se perdió nada.', 'error');
     } else {
       mostrarEstado('No se guardó: ' + e.message, 'error');
       aviso('No se guardó: ' + e.message, 'error');
@@ -1060,8 +1077,8 @@ async function festejarPublicacion() {
   const slug = obra.slug;
   const eleccion = await preguntar({
     titulo: '¡Publicada!',
-    mensaje: ['Ya la pueden leer en:', el('p', { clase: 'enlace-destacado', texto: enlaceDeObra(slug) }),
-      'Copiá el enlace para compartirlo en Instagram.'],
+    mensaje: ['Su dirección es:', el('p', { clase: 'enlace-destacado', texto: enlaceDeObra(slug) }),
+      DEMORA_SITIO + ' Copiá el enlace para compartirlo en Instagram.'],
     botones: [
       { valor: null, texto: 'Listo' },
       { valor: 'ver', texto: 'Ver en el sitio' },
@@ -1070,7 +1087,7 @@ async function festejarPublicacion() {
     foco: 2,
   });
   if (eleccion === 'copiar') copiarEnlace(slug);
-  if (eleccion === 'ver') window.open('/historia/' + encodeURIComponent(slug), '_blank', 'noreferrer');
+  if (eleccion === 'ver') window.open(urlHistoria(slug), '_blank', 'noopener,noreferrer');
 }
 
 // ---------- Copia local (autoguardado en el navegador) ----------
@@ -1086,7 +1103,7 @@ function guardarCopiaLocal() {
     ultimaCopiaLocal = datos;
   } catch {
     // Sin espacio o modo privado: no frenamos a nadie, pero lo decimos una vez.
-    if (ultimaCopiaLocal !== 'sin-espacio') aviso('No se pudo guardar una copia en este navegador. Guardá en el servidor seguido.', 'alerta');
+    if (ultimaCopiaLocal !== 'sin-espacio') aviso('No se pudo guardar una copia en este navegador. Tocá Guardar seguido.', 'alerta');
     ultimaCopiaLocal = 'sin-espacio';
   }
 }
@@ -1114,7 +1131,7 @@ function ofrecerCopiaLocal() {
   $('editor-recuperar').hidden = false;
 }
 
-// La copia viene del almacenamiento del navegador: la pasamos por el mismo molde que el servidor.
+// La copia viene del almacenamiento del navegador: la pasamos por el mismo molde que lo guardado.
 function normalizarCopia(d) {
   const base = desdeServidor({ ...d, id: 'x', capitulos: (d.capitulos || []).map((c, i) => ({ n: i + 1, ...c })) });
   return datosEditables(base);
@@ -1129,7 +1146,7 @@ function recuperarCopiaLocal() {
   $('editor-recuperar').hidden = true;
   volcarFormulario();
   sucio = serializar() !== instantanea;
-  mostrarEstado('Recuperado. Todavía no está guardado en el servidor.', 'alerta');
+  mostrarEstado('Recuperado. Todavía no está guardado: tocá Guardar.', 'alerta');
   $('campo-titulo').focus();
 }
 

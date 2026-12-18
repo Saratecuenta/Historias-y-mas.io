@@ -1,12 +1,14 @@
 // Pantalla "Mis obras": listado con el contorno de cada temática, totales,
 // búsqueda y acciones rápidas (publicar, destacar, copiar enlace, eliminar).
+// Sin servidor no hay vistas ni reacciones: los totales son obras, publicadas y borradores.
 
-import { IDS_TEMAS, REACCIONES, temaPorId, tipoPorId } from '/js/temas.js';
-import { api } from '/panel-k7x2m9qd/api.js';
+import { IDS_TEMAS, temaPorId, tipoPorId } from '../js/temas.js';
+import { urlHistoria } from '../js/config.js';
+import { api, esErrorDeSesion } from './api.js';
 import {
-  $, el, aviso, preguntar, copiarEnlace, esColor, esPortadaValida,
-  sinAcentos, numero, plural, fecha,
-} from '/panel-k7x2m9qd/ui.js';
+  $, el, aviso, preguntar, copiarEnlace, esColor, esPortadaValida, srcPortada,
+  sinAcentos, numero, plural, fecha, DEMORA_SITIO,
+} from './ui.js';
 
 let obras = [];
 let cargando = false;
@@ -37,7 +39,7 @@ export async function mostrarLista() {
   } catch (e) {
     if (pedido !== pedidoActual) return;
     cargando = false;
-    if (e.estado === 401) return; // panel.js ya muestra la entrada
+    if (esErrorDeSesion(e)) { $('obras-estado').textContent = ''; return; } // panel.js ya muestra la entrada o la conexión
     $('obras-estado').textContent = 'No se pudieron cargar las obras: ' + e.message;
     aviso(e.message, 'error');
   }
@@ -50,18 +52,18 @@ export function vaciarLista() {
   $('lista-obras').replaceChildren();
   $('obras-estado').textContent = '';
   $('buscador').value = '';
-  for (const id of ['total-obras', 'total-vistas', 'total-reacciones']) $(id).textContent = '–';
+  for (const id of ['total-obras', 'total-publicadas', 'total-borradores']) $(id).textContent = '–';
 }
-
-const sumaReacciones = (o) => Object.values(o.reacciones || {}).reduce((s, n) => s + (Number(n) || 0), 0);
 
 function dibujarTotales() {
   const publicadas = obras.filter((o) => o.estado === 'publicada').length;
   $('total-obras').textContent = numero(obras.length);
-  $('total-obras').title = plural(publicadas, 'publicada', 'publicadas') + ', ' + plural(obras.length - publicadas, 'borrador', 'borradores');
-  $('total-vistas').textContent = numero(obras.reduce((s, o) => s + (Number(o.vistas) || 0), 0));
-  $('total-reacciones').textContent = numero(obras.reduce((s, o) => s + sumaReacciones(o), 0));
+  $('total-publicadas').textContent = numero(publicadas);
+  $('total-borradores').textContent = numero(obras.length - publicadas);
 }
+
+// Portada "generada": el fondo y el ícono de la temática, con CSS.
+const portadaGenerada = (tema) => el('span', { clase: 'obra-portada-icono', texto: tema.icono });
 
 function filtradas() {
   const filtro = document.querySelector('input[name="filtro-estado"]:checked')?.value || 'todas';
@@ -96,12 +98,16 @@ function tarjeta(o) {
   if (esColor(o.color)) li.style.setProperty('--acento', o.color);
 
   const portada = el('div', { clase: 'obra-portada', 'aria-hidden': 'true' });
-  if (esPortadaValida(o.portada)) portada.append(el('img', { src: o.portada, alt: '', loading: 'lazy', decoding: 'async' }));
-  else portada.append(el('span', { clase: 'obra-portada-icono', texto: tema.icono }));
-
-  const reacciones = REACCIONES
-    .filter((r) => Number(o.reacciones?.[r.id]) > 0)
-    .map((r) => el('span', { clase: 'obra-reaccion', title: r.texto }, r.emoji + ' ' + numero(o.reacciones[r.id])));
+  if (esPortadaValida(o.portada)) {
+    // Una imagen recién subida puede no estar todavía en GitHub Pages: sin ícono roto.
+    const img = el('img', {
+      src: srcPortada(o.portada), alt: '', loading: 'lazy', decoding: 'async',
+      alError: () => img.replaceWith(portadaGenerada(tema)),
+    });
+    portada.append(img);
+  } else {
+    portada.append(portadaGenerada(tema));
+  }
 
   const cuerpo = el('div', { clase: 'obra-cuerpo' },
     el('div', { clase: 'obra-insignias' },
@@ -110,9 +116,6 @@ function tarjeta(o) {
     el('h2', { clase: 'obra-titulo', texto: titulo }),
     el('p', { clase: 'obra-meta', texto: [tema.icono + ' ' + tema.nombre, tipo.nombre,
       plural(o.numCapitulos || 0, 'capítulo', 'capítulos'), plural(o.palabras || 0, 'palabra', 'palabras')].join(' · ') }),
-    el('p', { clase: 'obra-numeros' },
-      el('span', { texto: plural(o.vistas || 0, 'vista', 'vistas') }),
-      reacciones.length ? reacciones : el('span', { clase: 'obra-sin', texto: 'sin reacciones' })),
     el('p', { clase: 'obra-fecha', texto: 'Actualizada ' + fecha(o.actualizada) + (o.publicada ? ' · Publicada ' + fecha(o.publicada) : '') }),
   );
 
@@ -121,15 +124,16 @@ function tarjeta(o) {
 
   const acciones = el('div', { clase: 'obra-acciones' },
     boton('editar', 'Editar', 'boton-primario', { 'aria-label': 'Editar «' + titulo + '»' }),
-    el('a', {
-      clase: 'boton boton-fantasma', href: '/historia/' + encodeURIComponent(o.slug), target: '_blank', rel: 'noreferrer',
+    // Los borradores no tienen página: "Ver" y "Copiar enlace" solo en publicadas.
+    publicada ? el('a', {
+      clase: 'boton boton-fantasma', href: urlHistoria(o.slug), target: '_blank', rel: 'noopener noreferrer',
       'aria-label': 'Ver «' + titulo + '» en el sitio (pestaña nueva)',
-    }, 'Ver'),
+    }, 'Ver') : null,
     boton('estado', publicada ? 'Pasar a borrador' : 'Publicar', publicada ? 'boton-fantasma' : 'boton-secundario',
       { 'aria-label': (publicada ? 'Pasar a borrador «' : 'Publicar «') + titulo + '»' }),
     boton('destacar', o.destacada ? '★ Destacada' : '☆ Destacar', 'boton-fantasma',
       { 'aria-pressed': o.destacada ? 'true' : 'false', 'aria-label': 'Destacar «' + titulo + '»' }),
-    boton('copiar', 'Copiar enlace', 'boton-fantasma', { 'aria-label': 'Copiar enlace de «' + titulo + '»' }),
+    publicada ? boton('copiar', 'Copiar enlace', 'boton-fantasma', { 'aria-label': 'Copiar enlace de «' + titulo + '»' }) : null,
     boton('eliminar', 'Eliminar', 'boton-peligro-suave', { 'aria-label': 'Eliminar «' + titulo + '»' }),
   );
 
@@ -144,10 +148,11 @@ async function alTocarLista(evento) {
   if (!obra) return;
   const accion = boton.dataset.accion;
   if (accion === 'editar') return alEditar(obra.id);
-  if (accion === 'copiar') return copiarEnlace(obra.slug, obra.estado !== 'publicada');
+  if (accion === 'copiar') return obra.estado === 'publicada' && copiarEnlace(obra.slug);
   if (accion === 'estado') return cambiarEstado(obra, boton);
   if (accion === 'destacar') return cambiar(obra, { destacada: !obra.destacada }, boton,
-    obra.destacada ? 'Ya no está destacada.' : 'Destacada: aparece primera en el sitio.');
+    obra.destacada ? 'Ya no está destacada.'
+      : 'Destacada: aparece primera en el sitio' + (obra.estado === 'publicada' ? ' en más o menos un minuto.' : ' cuando la publiques.'));
   if (accion === 'eliminar') return eliminar(obra);
 }
 
@@ -155,7 +160,7 @@ async function cambiarEstado(obra, boton) {
   if (obra.estado === 'publicada') {
     const ok = await preguntar({
       titulo: '¿Pasar a borrador?',
-      mensaje: ['«' + (obra.titulo || 'Sin título') + '» deja de verse en el sitio y su enlace va a mostrar "no encontrada" hasta que la vuelvas a publicar.'],
+      mensaje: ['«' + (obra.titulo || 'Sin título') + '» deja de verse en el sitio (en más o menos un minuto) y su enlace va a mostrar "no encontrada" hasta que la vuelvas a publicar.'],
       botones: [{ valor: null, texto: 'Cancelar' }, { valor: 'si', texto: 'Pasar a borrador', tipo: 'primario' }],
     });
     if (!ok) return;
@@ -163,7 +168,7 @@ async function cambiarEstado(obra, boton) {
   }
   const actualizada = await cambiar(obra, { estado: 'publicada' }, boton, null);
   if (actualizada) {
-    aviso('¡Publicada! Ya la pueden leer.', 'ok', {
+    aviso('¡Publicada! ' + DEMORA_SITIO, 'ok', {
       texto: 'Copiar enlace',
       alHacer: () => copiarEnlace(actualizada.slug),
     });
@@ -195,7 +200,7 @@ async function cambiar(obra, cambios, boton, mensajeOk) {
   } catch (e) {
     boton.disabled = false;
     boton.removeAttribute('aria-busy');
-    if (e.estado !== 401) aviso(e.message, 'error');
+    if (!esErrorDeSesion(e)) aviso(e.message, 'error');
     return null;
   }
 }
@@ -205,8 +210,8 @@ async function eliminar(obra) {
   const confirmado = await preguntar({
     titulo: '¿Eliminar «' + titulo + '»?',
     mensaje: [
-      'Se borran para siempre ' + plural(obra.numCapitulos || 0, 'capítulo', 'capítulos') + ', la portada, las vistas y las reacciones.',
-      'No se puede deshacer. Si querés guardarla, descargá antes un respaldo.',
+      'Se borran del panel y del sitio ' + plural(obra.numCapitulos || 0, 'capítulo', 'capítulos') + ' y la portada.',
+      'No se puede deshacer desde el panel. Si querés guardarla, descargá antes un respaldo.',
     ],
     palabra: { texto: 'Para confirmar, escribí ELIMINAR', valor: 'eliminar' },
     botones: [{ valor: null, texto: 'Cancelar' }, { valor: 'si', texto: 'Eliminar para siempre', tipo: 'peligro', requierePalabra: true }],
@@ -220,7 +225,7 @@ async function eliminar(obra) {
     $('obras-titulo').focus();
     aviso('«' + titulo + '» se eliminó.', 'ok');
   } catch (e) {
-    if (e.estado !== 401) aviso(e.message, 'error');
+    if (!esErrorDeSesion(e)) aviso(e.message, 'error');
   }
 }
 
@@ -230,14 +235,8 @@ async function descargarRespaldo() {
   const textoOriginal = boton.textContent;
   boton.textContent = 'Preparando…';
   try {
-    const respuesta = await api.respaldo();
-    const blob = await respuesta.blob();
-    const disposicion = respuesta.headers.get('Content-Disposition') || '';
-    const nombreServidor = disposicion.match(/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i)?.[1];
-    let nombre = 'saratecuenta-respaldo-' + new Date().toISOString().slice(0, 10) + '.json';
-    if (nombreServidor) {
-      try { nombre = decodeURIComponent(nombreServidor); } catch { nombre = nombreServidor; }
-    }
+    const blob = await api.respaldo();
+    const nombre = 'saratecuenta-respaldo-' + new Date().toISOString().slice(0, 10) + '.json';
     const url = URL.createObjectURL(blob);
     const enlace = el('a', { href: url, download: nombre, clase: 'fuera-de-pantalla' });
     document.body.append(enlace);
@@ -246,7 +245,7 @@ async function descargarRespaldo() {
     setTimeout(() => URL.revokeObjectURL(url), 60000);
     aviso('Respaldo descargado. Guardalo en un lugar seguro (no incluye las imágenes).', 'ok');
   } catch (e) {
-    if (e.estado !== 401) aviso('No se pudo descargar el respaldo: ' + e.message, 'error');
+    if (!esErrorDeSesion(e)) aviso('No se pudo descargar el respaldo: ' + e.message, 'error');
   } finally {
     boton.disabled = false;
     boton.textContent = textoOriginal;

@@ -1,5 +1,5 @@
 // Achica la portada en el navegador antes de subirla: las fotos del celular
-// pesan varios MB y el servidor acepta hasta 700 KB. Apuntamos a menos de
+// pesan varios MB y el panel acepta hasta 700 KB. Apuntamos a menos de
 // 600 KB para tener margen.
 
 const LADO_MAXIMO = 1200;
@@ -48,7 +48,7 @@ export async function achicarImagen(archivo) {
       lienzo.width = 0; // libera memoria en iOS, que es mezquino con los canvas
       lienzo.height = 0;
       if (blob && blob.size <= TOPE_BYTES) {
-        // Algunos navegadores devuelven el Blob sin tipo; el servidor lo necesita.
+        // Algunos navegadores devuelven el Blob sin tipo; mejor que lo tenga.
         const final = blob.type === tipo ? blob : new Blob([blob], { type: tipo });
         return { blob: final, ancho, alto, tipo };
       }

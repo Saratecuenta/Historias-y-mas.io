@@ -2,6 +2,9 @@
 // sin innerHTML, avisos flotantes, el diálogo de confirmación y utilidades
 // de texto. Todo dato de la API o del formulario entra al DOM como texto.
 
+import { urlDe, urlHistoria } from '../js/config.js';
+import { ES_PORTADA } from '../js/publicar.js';
+
 export const $ = (id) => document.getElementById(id);
 
 // Crea un elemento. Los hijos que no son nodos entran como texto, nunca como HTML.
@@ -23,8 +26,18 @@ export function el(etiqueta, atributos = {}, ...hijos) {
 
 export const esColor = (valor) => typeof valor === 'string' && /^#[0-9a-f]{6}$/i.test(valor);
 
-// La portada viene de nuestra propia API; cualquier otra cosa se ignora.
-export const esPortadaValida = (valor) => typeof valor === 'string' && valor.startsWith('/api/portada/');
+// La portada es una ruta del propio sitio (datos/portadas/…); cualquier otra cosa se ignora.
+export const esPortadaValida = (valor) => typeof valor === 'string' && ES_PORTADA.test(valor);
+
+// GitHub Pages tarda cerca de un minuto en servir una imagen nueva: la que se
+// acaba de subir se muestra desde la memoria del navegador hasta que recargue.
+const portadasRecientes = new Map();
+export function recordarPortada(ruta, blob) {
+  if (!esPortadaValida(ruta) || !blob) return;
+  if (portadasRecientes.has(ruta)) URL.revokeObjectURL(portadasRecientes.get(ruta));
+  portadasRecientes.set(ruta, URL.createObjectURL(blob));
+}
+export const srcPortada = (ruta) => portadasRecientes.get(ruta) || urlDe(ruta);
 
 export function sinAcentos(texto) {
   return String(texto ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -52,7 +65,10 @@ export function fechaYHora(iso) {
 
 export const plural = (n, uno, varios) => numero(n) + ' ' + (Number(n) === 1 ? uno : varios);
 
-export const enlaceDeObra = (slug) => location.origin + '/historia/' + encodeURIComponent(slug);
+export const enlaceDeObra = (slug) => urlHistoria(slug);
+
+// Después de cada commit, GitHub Pages tarda en mostrar el cambio.
+export const DEMORA_SITIO = 'Aparece en el sitio en más o menos un minuto.';
 
 // ---------- Texto pegado o importado ----------
 
@@ -208,18 +224,18 @@ export async function copiarTexto(texto) {
 }
 
 // Copia el enlace de una obra; si el navegador no deja, lo muestra para copiar a mano.
-export async function copiarEnlace(slug, esBorrador = false) {
+export async function copiarEnlace(slug) {
+  // Solo las obras publicadas tienen página: los borradores no ofrecen enlace.
   const enlace = enlaceDeObra(slug);
-  const extra = esBorrador ? ' Ojo: todavía es un borrador, los lectores no la pueden ver.' : '';
   if (await copiarTexto(enlace)) {
-    aviso('Enlace copiado. Pegalo en tu historia o tu bio de Instagram.' + extra, esBorrador ? 'alerta' : 'ok');
+    aviso('Enlace copiado. Pegalo en tu historia o tu bio de Instagram.', 'ok');
     return;
   }
   const campo = el('input', { type: 'text', readonly: true, clase: 'enlace-manual', 'aria-label': 'Enlace de la obra' });
   campo.value = enlace;
   const promesa = preguntar({
     titulo: 'Copiá el enlace',
-    mensaje: [el('p', { texto: 'Tu navegador no dejó copiarlo solo. Mantené apretado el enlace y elegí Copiar.' + extra }), campo],
+    mensaje: [el('p', { texto: 'Tu navegador no dejó copiarlo solo. Mantené apretado el enlace y elegí Copiar.' }), campo],
     botones: [{ valor: 'ok', texto: 'Listo', tipo: 'primario' }],
   });
   campo.focus();

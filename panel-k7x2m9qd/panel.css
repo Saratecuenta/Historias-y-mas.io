@@ -179,6 +179,16 @@ fieldset[aria-invalid="true"] { box-shadow: none; }
 .entrada .mensaje-error, .entrada-espera { margin-bottom: 0.9rem; }
 .entrada-espera { color: var(--texto-suave); font-variant-numeric: tabular-nums; }
 
+/* Conectar con GitHub: pasos largos, se leen mejor con más ancho. */
+.conectar-caja { max-width: 560px; }
+.conectar-intro { margin-bottom: 1rem; color: var(--texto-suave); }
+.pasos { margin: 0 0 1.25rem; padding-left: 1.4rem; display: grid; gap: 0.55rem; }
+.pasos li { padding-left: 0.2rem; overflow-wrap: anywhere; }
+.pasos li::marker { color: var(--acento); font-weight: 700; }
+.pasos a { display: inline-block; margin-top: 0.3rem; min-height: var(--tactil); line-height: var(--tactil); font-weight: 600; }
+.conectar-resultado { color: var(--ok); font-weight: 600; margin-bottom: 0.9rem; }
+.conectar-salir { margin-top: 0.6rem; }
+
 /* ---------- Barra superior ---------- */
 
 .barra-superior {
@@ -207,7 +217,7 @@ fieldset[aria-invalid="true"] { box-shadow: none; }
   white-space: nowrap;
 }
 .marca span { color: var(--acento); font-family: var(--fuente); font-size: 0.8rem; margin-left: 0.4em; text-transform: uppercase; letter-spacing: 0.08em; }
-.barra-acciones { display: flex; gap: 0.4rem; }
+.barra-acciones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.4rem; }
 .barra-acciones .boton { padding-inline: 0.8rem; font-size: 0.92rem; }
 
 main { padding: 1rem 1rem 6rem; max-width: 1400px; margin: 0 auto; }
@@ -290,13 +300,20 @@ main { padding: 1rem 1rem 6rem; max-width: 1400px; margin: 0 auto; }
   border: 1px solid var(--borde);
 }
 .obra-portada img { width: 100%; height: 100%; object-fit: cover; }
-.obra-portada-icono { font-size: 1.8rem; }
+/* Portada generada (sin imagen, o cuando GitHub Pages todavía no la sirve). */
+.obra-portada-icono {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  font-size: 1.8rem;
+  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--acento) 35%, transparent), transparent 70%),
+    linear-gradient(160deg, var(--fondo-2), var(--fondo));
+}
 .obra-cuerpo { min-width: 0; display: grid; gap: 0.25rem; align-content: start; }
 .obra-insignias { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .obra-titulo { font-family: var(--fuente-titulo); font-size: 1.3rem; overflow-wrap: anywhere; }
 .obra-meta, .obra-fecha { color: var(--texto-suave); font-size: 0.88rem; }
-.obra-numeros { display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; font-size: 0.92rem; }
-.obra-sin { color: var(--texto-suave); }
 .obra-acciones {
   grid-column: 1 / -1;
   display: grid;
