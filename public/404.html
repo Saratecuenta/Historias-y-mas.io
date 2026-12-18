@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es" data-tema="marca">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Página perdida · SaraTeCuenta</title>
+  <meta name="description" content="Esta página no existe o ya no está publicada.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#14101c">
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700&amp;family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400;1,9..144,600&amp;display=swap">
+  <link rel="stylesheet" href="/css/temas.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <style>
+    /* Estilos propios de esta sola página: no vale la pena otro archivo. */
+    .perdida {
+      display: grid;
+      place-items: center;
+      min-height: 100vh;
+      min-height: 100dvh;
+      padding: calc(2rem + env(safe-area-inset-top, 0px)) 1.25rem calc(2rem + env(safe-area-inset-bottom, 0px));
+      text-align: center;
+    }
+    .perdida-caja { display: grid; justify-items: center; gap: 1.1rem; max-width: 30rem; }
+    .perdida .logo { font-size: 1.5rem; }
+    .perdida-numero {
+      margin: 1rem 0 0;
+      font-family: "Fraunces", Georgia, serif;
+      font-style: italic;
+      font-size: clamp(5rem, 30vw, 9rem);
+      line-height: 0.9;
+      color: var(--acento-texto);
+      text-shadow: 0 0 60px var(--brillo);
+    }
+    .perdida h1 { font-size: clamp(1.6rem, 7vw, 2.3rem); font-weight: 600; }
+    .perdida p { margin: 0; color: var(--tinta-suave); }
+  </style>
+</head>
+<body>
+  <canvas id="ambiente" class="ambiente" aria-hidden="true"></canvas>
+  <main class="perdida">
+    <div class="perdida-caja">
+      <a href="/" class="logo" aria-label="SaraTeCuenta, ir a la biblioteca"><span class="logo-sara">Sara</span><span class="logo-cuenta"><b>Te</b>Cuenta</span></a>
+      <p class="perdida-numero" aria-hidden="true">404</p>
+      <h1>Esta página se perdió entre capítulos</h1>
+      <p>Puede que la historia ya no esté publicada o que el enlace haya llegado incompleto. Las demás te están esperando.</p>
+      <a href="/" class="boton boton-primario">Volver a la biblioteca</a>
+    </div>
+  </main>
+  <script type="module" src="/js/perdida.js"></script>
+</body>
+</html>

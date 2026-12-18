@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="es" data-tema="marca">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <!-- same-origin: la dirección secreta del panel nunca viaja como Referer a otros sitios
+       (Google Fonts incluido) y el Origin de los POST sigue llegando bien al servidor. -->
+  <meta name="referrer" content="same-origin">
+  <meta name="theme-color" content="#14101c">
+  <title>Panel · SaraTeCuenta</title>
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=Cormorant+Garamond:wght@600&family=Fraunces:opsz,wght@9..144,600&family=Playfair+Display:wght@600&family=Space+Grotesk:wght@600&display=swap">
+  <link rel="stylesheet" href="/css/temas.css">
+  <link rel="stylesheet" href="/panel-k7x2m9qd/panel.css">
+  <script type="module" src="/panel-k7x2m9qd/panel.js"></script>
+</head>
+<body>
+  <p id="cargando-inicial" class="cargando-inicial" role="status">Abriendo el panel…</p>
+
+  <!-- ===================== Entrada ===================== -->
+  <section id="pantalla-entrada" class="entrada" aria-labelledby="entrada-titulo" hidden>
+    <form id="form-entrada" class="entrada-caja" novalidate>
+      <p class="marca-texto">SaraTeCuenta</p>
+      <h1 id="entrada-titulo">Panel de la autora</h1>
+      <p id="entrada-aviso" class="entrada-aviso" hidden></p>
+
+      <div class="campo">
+        <label for="entrada-usuario">Usuario</label>
+        <input id="entrada-usuario" name="usuario" type="text" autocomplete="username"
+               autocapitalize="none" autocorrect="off" spellcheck="false" required>
+      </div>
+      <div class="campo">
+        <label for="entrada-clave">Contraseña</label>
+        <div class="campo-clave">
+          <input id="entrada-clave" name="clave" type="password" autocomplete="current-password" required>
+          <button id="entrada-ver-clave" class="boton boton-fantasma" type="button" aria-pressed="false"
+                  aria-controls="entrada-clave">Mostrar</button>
+        </div>
+      </div>
+
+      <p id="entrada-error" class="mensaje-error" role="alert" hidden></p>
+      <p id="entrada-espera" class="entrada-espera" hidden></p>
+      <button id="entrada-boton" class="boton boton-primario boton-ancho" type="submit">Entrar</button>
+    </form>
+  </section>
+
+  <!-- ===================== Aplicación ===================== -->
+  <div id="app" hidden>
+    <header class="barra-superior">
+      <a class="marca" href="#/obras">SaraTeCuenta <span>panel</span></a>
+      <nav class="barra-acciones" aria-label="Panel">
+        <a id="ver-sitio" class="boton boton-fantasma" href="/" target="_blank" rel="noreferrer">Ver el sitio</a>
+        <button id="boton-salir" class="boton boton-fantasma" type="button">Salir</button>
+      </nav>
+    </header>
+
+    <main id="contenido">
+      <!-- ---------- Mis obras ---------- -->
+      <section id="vista-obras" class="obras" aria-labelledby="obras-titulo" hidden>
+        <div class="obras-cabecera">
+          <h1 id="obras-titulo" tabindex="-1">Mis obras</h1>
+          <button id="boton-nueva" class="boton boton-primario boton-grande" type="button">
+            <span aria-hidden="true">＋</span> Nueva obra
+          </button>
+        </div>
+
+        <div class="obras-resumen">
+          <dl class="totales">
+            <div><dt>Obras</dt><dd id="total-obras">–</dd></div>
+            <div><dt>Vistas</dt><dd id="total-vistas">–</dd></div>
+            <div><dt>Reacciones</dt><dd id="total-reacciones">–</dd></div>
+          </dl>
+          <button id="boton-respaldo" class="boton boton-fantasma" type="button">Descargar respaldo</button>
+        </div>
+
+        <div class="obras-filtros">
+          <div class="campo campo-buscar">
+            <label for="buscador" class="solo-lectores">Buscar obras</label>
+            <input id="buscador" type="search" placeholder="Buscar por título, etiqueta o temática"
+                   autocomplete="off" enterkeyhint="search">
+          </div>
+          <fieldset class="filtro-estado">
+            <legend class="solo-lectores">Mostrar</legend>
+            <label><input type="radio" name="filtro-estado" value="todas" checked><span>Todas</span></label>
+            <label><input type="radio" name="filtro-estado" value="publicada"><span>Publicadas</span></label>
+            <label><input type="radio" name="filtro-estado" value="borrador"><span>Borradores</span></label>
+          </fieldset>
+        </div>
+
+        <p id="obras-estado" class="obras-estado" role="status"></p>
+        <ul id="lista-obras" class="lista-obras"></ul>
+      </section>
+
+      <!-- ---------- Editor ---------- -->
+      <section id="vista-editor" class="editor" data-tema="marca" aria-labelledby="editor-titulo-pantalla" hidden>
+        <div class="editor-cabecera">
+          <button id="editor-volver" class="boton boton-fantasma" type="button">
+            <span aria-hidden="true">←</span> Mis obras
+          </button>
+          <div class="editor-cabecera-texto">
+            <h1 id="editor-titulo-pantalla" tabindex="-1">Nueva obra</h1>
+            <span id="editor-insignia" class="insignia">Borrador</span>
+          </div>
+          <div class="editor-enlaces">
+            <a id="editor-ver" class="boton boton-fantasma" href="/" target="_blank" rel="noreferrer" hidden>Ver en el sitio</a>
+            <button id="editor-copiar" class="boton boton-fantasma" type="button" hidden>Copiar enlace</button>
+          </div>
+        </div>
+
+        <div id="editor-recuperar" class="recuperar" role="region" aria-label="Cambios sin guardar encontrados" hidden>
+          <p id="editor-recuperar-texto"></p>
+          <div class="recuperar-botones">
+            <button id="editor-recuperar-si" class="boton boton-primario" type="button">Recuperar</button>
+            <button id="editor-recuperar-no" class="boton boton-fantasma" type="button">Descartar</button>
+          </div>
+        </div>
+
+        <p id="editor-cargando" class="editor-cargando" role="status" hidden>Cargando la obra…</p>
+
+        <div id="editor-cuerpo" class="editor-cuerpo">
+          <div class="pestanas" role="tablist" aria-label="Modo del editor">
+            <button id="pestana-escribir" class="pestana" type="button" role="tab"
+                    aria-controls="panel-escribir" aria-selected="true">Escribir</button>
+            <button id="pestana-vista" class="pestana" type="button" role="tab"
+                    aria-controls="panel-vista" aria-selected="false" tabindex="-1">Vista previa</button>
+          </div>
+
+          <div class="editor-columnas">
+            <form id="panel-escribir" class="panel-escribir" role="tabpanel" aria-labelledby="pestana-escribir" novalidate>
+
+              <div class="campo">
+                <label for="campo-titulo">Título</label>
+                <input id="campo-titulo" class="input-titulo" type="text" autocomplete="off"
+                       aria-describedby="error-titulo" enterkeyhint="next">
+                <p id="error-titulo" class="error-campo" hidden></p>
+              </div>
+
+              <fieldset id="campo-tema" class="campo" aria-describedby="error-tema">
+                <legend>Temática <span class="ayuda-corta">(cambia los colores de la obra)</span></legend>
+                <div id="selector-tema" class="selector-tema"></div>
+                <p id="error-tema" class="error-campo" hidden></p>
+              </fieldset>
+
+              <div class="campo-fila">
+                <div class="campo">
+                  <label for="campo-tipo">Tipo</label>
+                  <select id="campo-tipo"></select>
+                </div>
+                <div class="campo">
+                  <label for="campo-color">Color propio <span class="ayuda-corta">(opcional)</span></label>
+                  <div class="color-fila">
+                    <input id="campo-color" type="color" value="#f2a65a" aria-describedby="color-nota">
+                    <span id="color-nota" class="color-nota"></span>
+                    <button id="color-tema" class="boton boton-fantasma boton-chico" type="button">Usar el de la temática</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Texto -->
+              <section class="bloque" aria-labelledby="texto-titulo">
+                <h2 id="texto-titulo" class="bloque-titulo">Texto</h2>
+
+                <div id="capitulos-caja" class="capitulos-caja" hidden>
+                  <ol id="lista-capitulos" class="lista-capitulos" aria-label="Capítulos"></ol>
+                </div>
+
+                <div id="cap-titulo-campo" class="campo" hidden>
+                  <label id="cap-titulo-label" for="cap-titulo">Título del capítulo</label>
+                  <input id="cap-titulo" type="text" autocomplete="off" aria-describedby="error-cap-titulo"
+                         placeholder="Opcional">
+                  <p id="error-cap-titulo" class="error-campo" hidden></p>
+                </div>
+
+                <div class="barra-formato" role="toolbar" aria-label="Formato del texto" aria-controls="cap-contenido">
+                  <button type="button" class="boton-formato" data-formato="negrita" aria-label="Negrita" title="Negrita"><b>N</b></button>
+                  <button type="button" class="boton-formato" data-formato="cursiva" aria-label="Cursiva" title="Cursiva"><i>C</i></button>
+                  <button type="button" class="boton-formato" data-formato="subtitulo" aria-label="Subtítulo" title="Subtítulo">T<span aria-hidden="true">₁</span></button>
+                  <button type="button" class="boton-formato" data-formato="separador" aria-label="Separador de escena" title="Separador de escena"><span aria-hidden="true">⁂</span></button>
+                  <button type="button" class="boton-formato" data-formato="cita" aria-label="Cita, carta o mensaje" title="Cita"><span aria-hidden="true">❝</span></button>
+                  <button id="boton-importar" type="button" class="boton-formato boton-formato-texto">Importar .txt</button>
+                  <input id="importar-archivo" class="solo-lectores" type="file" accept=".txt,.md,text/plain,text/markdown" tabindex="-1" aria-hidden="true">
+                </div>
+
+                <details class="ayuda-formato">
+                  <summary>¿Cómo le doy formato?</summary>
+                  <ul>
+                    <li>Una <strong>línea en blanco</strong> empieza un párrafo nuevo.</li>
+                    <li>Un solo Enter hace un salto de línea (sirve para poemas y diálogos).</li>
+                    <li><code>**palabras**</code> se ve en <strong>negrita</strong>; <code>*palabras*</code> en <em>cursiva</em>.</li>
+                    <li><code># Título</code> al principio de la línea es un subtítulo; <code>## Título</code>, uno más chico.</li>
+                    <li><code>***</code> solo en una línea marca un cambio de escena.</li>
+                    <li><code>&gt;</code> al principio de la línea la muestra como cita, carta o mensaje.</li>
+                    <li>Si pegás desde Word, los párrafos se acomodan solos.</li>
+                  </ul>
+                </details>
+
+                <div class="campo">
+                  <label id="cap-contenido-label" for="cap-contenido" class="solo-lectores">Texto de la obra</label>
+                  <textarea id="cap-contenido" class="area-texto" spellcheck="true"
+                            aria-describedby="error-contenido contador-texto"
+                            placeholder="Escribí o pegá acá tu historia…"></textarea>
+                  <p id="error-contenido" class="error-campo" hidden></p>
+                  <p id="contador-texto" class="contador"></p>
+                </div>
+
+                <button id="boton-agregar-capitulo" class="boton boton-fantasma" type="button" aria-describedby="error-capitulos">
+                  <span aria-hidden="true">＋</span> Agregar capítulo
+                </button>
+                <p id="error-capitulos" class="error-campo" hidden></p>
+              </section>
+
+              <!-- Presentación -->
+              <section class="bloque" aria-labelledby="presentacion-titulo">
+                <h2 id="presentacion-titulo" class="bloque-titulo">Presentación</h2>
+
+                <div class="campo">
+                  <label for="campo-sinopsis">Sinopsis <span class="ayuda-corta">(lo que se ve en la tarjeta)</span></label>
+                  <textarea id="campo-sinopsis" class="area-sinopsis" rows="4"
+                            aria-describedby="contador-sinopsis error-sinopsis"></textarea>
+                  <p id="contador-sinopsis" class="contador"></p>
+                  <p id="error-sinopsis" class="error-campo" hidden></p>
+                </div>
+
+                <div class="campo">
+                  <span class="etiqueta-campo" id="portada-etiqueta">Portada <span class="ayuda-corta">(opcional)</span></span>
+                  <div class="portada">
+                    <div id="portada-zona" class="portada-zona" role="button" tabindex="0"
+                         aria-labelledby="portada-etiqueta portada-zona-texto" aria-describedby="portada-info error-portada">
+                      <img id="portada-img" class="portada-img" alt="Vista previa de la portada" hidden>
+                      <span id="portada-zona-texto" class="portada-vacia">Tocá para elegir una imagen o arrastrala acá</span>
+                    </div>
+                    <div class="portada-lado">
+                      <p id="portada-info" class="contador"></p>
+                      <button id="portada-cambiar" class="boton boton-fantasma boton-chico" type="button">Elegir imagen</button>
+                      <button id="portada-quitar" class="boton boton-fantasma boton-chico" type="button" hidden>Quitar portada</button>
+                      <p id="error-portada" class="error-campo" hidden></p>
+                    </div>
+                    <input id="portada-archivo" class="solo-lectores" type="file" accept="image/*" tabindex="-1" aria-hidden="true">
+                  </div>
+                </div>
+
+                <div class="campo">
+                  <label for="campo-etiqueta">Etiquetas <span class="ayuda-corta">(Enter o coma para agregar)</span></label>
+                  <div id="etiquetas-caja" class="etiquetas-caja">
+                    <ul id="etiquetas-lista" class="etiquetas-lista" aria-label="Etiquetas agregadas"></ul>
+                    <input id="campo-etiqueta" type="text" autocomplete="off" enterkeyhint="done"
+                           aria-describedby="contador-etiquetas error-etiquetas" placeholder="ej.: amor de verano">
+                  </div>
+                  <p id="contador-etiquetas" class="contador"></p>
+                  <p id="error-etiquetas" class="error-campo" hidden></p>
+                </div>
+
+                <div class="campo">
+                  <label for="campo-advertencia">Aviso de contenido <span class="ayuda-corta">(opcional, ej.: violencia, +18)</span></label>
+                  <input id="campo-advertencia" type="text" autocomplete="off" aria-describedby="error-advertencia">
+                  <p id="error-advertencia" class="error-campo" hidden></p>
+                </div>
+
+                <label class="casilla" for="campo-destacada">
+                  <input id="campo-destacada" type="checkbox">
+                  <span>Destacada <span class="ayuda-corta">(aparece primera en el sitio)</span></span>
+                </label>
+              </section>
+            </form>
+
+            <aside id="panel-vista" class="panel-vista" role="tabpanel" aria-labelledby="pestana-vista">
+              <p class="vista-aviso">Así la van a ver tus lectores</p>
+              <article id="vista-previa" class="vista-previa" data-tema="marca">
+                <div id="vp-portada-caja" class="vp-portada" hidden><img id="vp-portada" alt=""></div>
+                <p id="vp-meta" class="vp-meta"></p>
+                <h2 id="vp-titulo" class="vp-titulo"></h2>
+                <p id="vp-sinopsis" class="vp-sinopsis"></p>
+                <p id="vp-aviso" class="vp-aviso" hidden></p>
+                <h3 id="vp-capitulo" class="vp-capitulo" hidden></h3>
+                <div id="vp-texto" class="vp-texto"></div>
+              </article>
+            </aside>
+          </div>
+        </div>
+
+        <div class="editor-pie">
+          <p id="editor-estado" class="editor-estado" aria-live="polite"></p>
+          <div class="editor-acciones">
+            <button id="boton-guardar" class="boton boton-secundario" type="button" data-destino="borrador">Guardar borrador</button>
+            <button id="boton-publicar" class="boton boton-primario" type="button" data-destino="publicada">Publicar</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="avisos" class="avisos" aria-live="polite"></div>
+
+  <dialog id="dialogo" class="dialogo" aria-labelledby="dialogo-titulo" aria-describedby="dialogo-cuerpo">
+    <h2 id="dialogo-titulo" class="dialogo-titulo"></h2>
+    <div id="dialogo-cuerpo" class="dialogo-cuerpo"></div>
+    <div id="dialogo-palabra-caja" class="campo" hidden>
+      <label id="dialogo-palabra-label" for="dialogo-palabra"></label>
+      <input id="dialogo-palabra" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
+    </div>
+    <div id="dialogo-botones" class="dialogo-botones"></div>
+  </dialog>
+</body>
+</html>

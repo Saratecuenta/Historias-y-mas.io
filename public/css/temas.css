@@ -1,0 +1,211 @@
+/* ============================================================
+   SaraTeCuenta — paletas por temática
+   Cada tema define las MISMAS variables. Cualquier elemento con
+   data-tema="..." (la página entera o una tarjeta suelta) toma
+   esa paleta. No cambiar los nombres de las variables: los usan
+   el sitio público, el lector y el panel.
+   ============================================================ */
+
+:root,
+[data-tema="marca"] {
+  color-scheme: dark;
+  --fondo: #14101c;
+  --fondo-2: #23173a;
+  --superficie: #211a30;
+  --superficie-2: #2b223f;
+  --texto: #f3ecdf;
+  --texto-suave: #b3a8c2;
+  --acento: #f2a65a;
+  --acento-2: #e86a8f;
+  --borde: #3a2f52;
+  --brillo: rgba(242, 166, 90, 0.35);
+  --sobre-acento: #1a1206;
+  --fuente-titulo: "Fraunces", Georgia, serif;
+}
+
+/* TERROR — negros y azules oscuros, contraste frío */
+[data-tema="terror"] {
+  color-scheme: dark;
+  --fondo: #04060b;
+  --fondo-2: #0a1430;
+  --superficie: #0a101e;
+  --superficie-2: #0f182c;
+  --texto: #d5dbe8;
+  --texto-suave: #7f8aa3;
+  --acento: #5b8cff;
+  --acento-2: #c2183a;
+  --borde: #16213d;
+  --brillo: rgba(61, 107, 255, 0.45);
+  --sobre-acento: #030611;
+  --fuente-titulo: "Cormorant Garamond", Georgia, serif;
+}
+
+/* SUSPENSO / MISTERIO — verde petróleo y luz de lámpara */
+[data-tema="suspenso"] {
+  color-scheme: dark;
+  --fondo: #0a100f;
+  --fondo-2: #10241f;
+  --superficie: #111b19;
+  --superficie-2: #172522;
+  --texto: #dfe6dc;
+  --texto-suave: #8a9a92;
+  --acento: #e0a83a;
+  --acento-2: #2f8f7a;
+  --borde: #1f332e;
+  --brillo: rgba(224, 168, 58, 0.35);
+  --sobre-acento: #140e02;
+  --fuente-titulo: "Cormorant Garamond", Georgia, serif;
+}
+
+/* ROMANCE — borgoña y rosa cálido */
+[data-tema="romance"] {
+  color-scheme: dark;
+  --fondo: #260d19;
+  --fondo-2: #4a1730;
+  --superficie: #351223;
+  --superficie-2: #44182d;
+  --texto: #ffe9ee;
+  --texto-suave: #dba4b5;
+  --acento: #ff6f91;
+  --acento-2: #ffc2a8;
+  --borde: #6a2743;
+  --brillo: rgba(255, 111, 145, 0.4);
+  --sobre-acento: #2a0612;
+  --fuente-titulo: "Playfair Display", Georgia, serif;
+}
+
+/* DRAMA — gris azulado y sepia */
+[data-tema="drama"] {
+  color-scheme: dark;
+  --fondo: #14161b;
+  --fondo-2: #232836;
+  --superficie: #1c1f28;
+  --superficie-2: #252935;
+  --texto: #e8e4dc;
+  --texto-suave: #9c9a94;
+  --acento: #c9a27a;
+  --acento-2: #7d8fb3;
+  --borde: #30343f;
+  --brillo: rgba(201, 162, 122, 0.3);
+  --sobre-acento: #17100a;
+  --fuente-titulo: "Playfair Display", Georgia, serif;
+}
+
+/* FANTASÍA — violeta profundo y oro */
+[data-tema="fantasia"] {
+  color-scheme: dark;
+  --fondo: #130a2b;
+  --fondo-2: #2c1560;
+  --superficie: #1d1040;
+  --superficie-2: #281752;
+  --texto: #f1e9ff;
+  --texto-suave: #b3a1d9;
+  --acento: #f5c542;
+  --acento-2: #a56bff;
+  --borde: #3d2a73;
+  --brillo: rgba(245, 197, 66, 0.38);
+  --sobre-acento: #1b1300;
+  --fuente-titulo: "Cinzel", Georgia, serif;
+}
+
+/* CIENCIA FICCIÓN — azul noche y neón */
+[data-tema="ciencia-ficcion"] {
+  color-scheme: dark;
+  --fondo: #030a16;
+  --fondo-2: #06223f;
+  --superficie: #071627;
+  --superficie-2: #0b2037;
+  --texto: #d9f4ff;
+  --texto-suave: #7fa6ba;
+  --acento: #22e4ff;
+  --acento-2: #ff3dc8;
+  --borde: #0f3352;
+  --brillo: rgba(34, 228, 255, 0.4);
+  --sobre-acento: #011419;
+  --fuente-titulo: "Space Grotesk", system-ui, sans-serif;
+}
+
+/* AVENTURA — selva, tierra y fogata */
+[data-tema="aventura"] {
+  color-scheme: dark;
+  --fondo: #0e1810;
+  --fondo-2: #20381f;
+  --superficie: #152418;
+  --superficie-2: #1c3020;
+  --texto: #f2ecd9;
+  --texto-suave: #a8b59a;
+  --acento: #ff9a3d;
+  --acento-2: #7ac74f;
+  --borde: #2c4630;
+  --brillo: rgba(255, 154, 61, 0.38);
+  --sobre-acento: #1c0e00;
+  --fuente-titulo: "Fraunces", Georgia, serif;
+}
+
+/* PASIÓN — negro vino y rojo encendido */
+[data-tema="pasion"] {
+  color-scheme: dark;
+  --fondo: #150306;
+  --fondo-2: #3d0a15;
+  --superficie: #22070e;
+  --superficie-2: #300a14;
+  --texto: #ffe6e0;
+  --texto-suave: #c9958f;
+  --acento: #ff2e4d;
+  --acento-2: #ff9b6a;
+  --borde: #5a1522;
+  --brillo: rgba(255, 46, 77, 0.42);
+  --sobre-acento: #ffffff;
+  --fuente-titulo: "Playfair Display", Georgia, serif;
+}
+
+/* HUMOR — claro, amarillo y coral */
+[data-tema="humor"] {
+  color-scheme: light;
+  --fondo: #fff6dc;
+  --fondo-2: #ffe2a8;
+  --superficie: #ffffff;
+  --superficie-2: #fff0c9;
+  --texto: #2b2118;
+  --texto-suave: #7a6a55;
+  --acento: #f0452a;
+  --acento-2: #14958a;
+  --borde: #f0d28f;
+  --brillo: rgba(240, 69, 42, 0.28);
+  --sobre-acento: #ffffff;
+  --fuente-titulo: "Fraunces", Georgia, serif;
+}
+
+/* POESÍA — papel lila, suave */
+[data-tema="poesia"] {
+  color-scheme: light;
+  --fondo: #f4efe9;
+  --fondo-2: #e6dcf2;
+  --superficie: #fffdfa;
+  --superficie-2: #f0e8f5;
+  --texto: #2c2733;
+  --texto-suave: #766d82;
+  --acento: #7d4fbd;
+  --acento-2: #bd6f8b;
+  --borde: #dcd2e2;
+  --brillo: rgba(125, 79, 189, 0.25);
+  --sobre-acento: #ffffff;
+  --fuente-titulo: "Cormorant Garamond", Georgia, serif;
+}
+
+/* VIDA REAL — papel cálido y terracota */
+[data-tema="vida-real"] {
+  color-scheme: light;
+  --fondo: #f6efe4;
+  --fondo-2: #ecdcc4;
+  --superficie: #fffaf2;
+  --superficie-2: #f3e7d4;
+  --texto: #2d2620;
+  --texto-suave: #786a5b;
+  --acento: #b84a24;
+  --acento-2: #3f7d6e;
+  --borde: #e0cfb4;
+  --brillo: rgba(184, 74, 36, 0.25);
+  --sobre-acento: #ffffff;
+  --fuente-titulo: "Fraunces", Georgia, serif;
+}
