@@ -1,0 +1,11 @@
+{
+ "v": 1,
+ "kdf": {
+  "nombre": "PBKDF2",
+  "hash": "SHA-256",
+  "iteraciones": 600000,
+  "sal": "Jf/LYwn+41p5q23J4lp6ow=="
+ },
+ "iv": "jpSy24QbPrxuT7NB",
+ "datos": "oURlock5O/lgNlwxUtD2JpU2a33CEutV6zB9imwSydQ4FbvVEfYSvXs14DdZQohZltdHd6gMYVfS00lu7Srb9OrD6pnlfxgzi3In1ySakaaOUvMvBN6Y2o3iEYl3RRVZJidn6KjAFuCK8bjfWK7TmNrwoQ2iT255OlGBgRDaB4h/ma9KLtrKv0sx+ZChiiCYR3kxav13ztrye48QhG9NOk+w7hO7ANnTfN4vv8w="
+}
